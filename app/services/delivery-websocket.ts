@@ -3,7 +3,7 @@
  * 
  * This service manages WebSocket connections for real-time delivery requests.
  * I don't know how to implement the server-side WebSocket endpoints. 
- * Chukwufunaya. You are to implement the server-side WebSocket endpoints.
+ * Chukwufumnanya. You are to implement the server-side WebSocket endpoints.
  */
 
 export interface DeliveryRequest {
@@ -58,7 +58,7 @@ class DeliveryWebSocketService {
    */
   private getWebSocketUrl(driverId: string): string {
     // TODO: Replace with your actual WebSocket URL
-    return `ws://10.10.30.42:8001/ws/driver/${driverId}`;
+    return `ws://10.10.30.42:8001/ws/delivery/${driverId}`;
   }
 
   /**

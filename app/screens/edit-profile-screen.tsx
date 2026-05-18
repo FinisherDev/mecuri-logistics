@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -12,6 +12,10 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import AuthService from '../services/axiosApi';
+import { getApiUrl } from '../utils/api_url';
+
+const API_URL = getApiUrl();
 
 interface UserProfile {
   name: string;
@@ -41,24 +45,22 @@ export default function EditProfileScreen() {
 
   const fetchProfile = async () => {
     try {
-      // Replace with your actual API endpoint
-      // const response = await fetch('YOUR_API_URL/profile', {
-      //   headers: {
-      //     'Authorization': `Bearer ${yourAuthToken}`,
-      //   },
-      // });
-      // const data = await response.json();
+      const res = await AuthService.get(`${API_URL}/api/users/`);
+      const info = await res.data;
 
-      // Mock data
-      const data: UserProfile = {
-        name: "Osas Osarenren",
-        email: "osasosarenren@gmail.com",
-        phone: "+2348096669408",
-        address: "Benr City, Edo State",
-        city: "Lagos",
-      };
-
-      setProfile(data);
+      switch (info.role) {
+        case 'customer':
+          const response = await AuthService.get(`${API_URL}/api/users/customer-profile`);
+          const data = response.data;
+          setProfile(data);
+          break;
+        
+        case 'rider':
+          const respon = await AuthService.get(`${API_URL}/api/users/rider-profile`);
+          const dat = respon.data;
+          setProfile(dat);
+          break;
+      }
     } catch (error) {
       console.error("Error fetching profile:", error);
       Alert.alert("Error", "Failed to load profile");

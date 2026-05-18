@@ -36,10 +36,10 @@ const PACKAGE_TYPES = [
 
 const PACKAGE_CATEGORIES = [
   { label: "Electronics", value: "electronics" },
-  { label: "Fragile", value: "fragile" },
+  { label: "Fragile Items", value: "fragile" },
   { label: "Documents", value: "documents" },
   { label: "Clothing", value: "clothing" },
-  { label: "Food", value: "food" },
+  { label: "Food & Beverages", value: "food_and_beverages" },
   { label: "Books", value: "books" },
   { label: "Others", value: "others" },
 ];

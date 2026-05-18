@@ -1,23 +1,33 @@
 {
   "expo": {
-    "name": "mecuri-logistics",
-    "slug": "mecuri-logistics",
-    "version": "1.0.0",
+    "name": "mercuri-logistics",
+    "slug": "mercuri-logistics",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mecurilogistics",
+    "scheme": "mercurilogistics",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.cypherwave.mercurilogistics",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
+    "jsEngine": "hermes",
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.oviedev.mecurilogistics"
+      "package": "com.cypherwave.mercurilogistics",
+      "versionCode": 2,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -26,6 +36,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-location",
       [
         "expo-splash-screen",
         {
@@ -34,10 +45,35 @@
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": true
+          }
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "@rnmapbox/maps"
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "updates": {
+      "checkAutomatically": "NEVER"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "4ca0168f-fa87-48c3-ae90-f00fa38408ec"
+      }
+    },
+    "owner": "shadow_boxer"
   }
 }

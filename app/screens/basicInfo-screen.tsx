@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Image,
@@ -129,7 +129,7 @@ export default function BasicInfoScreen() {
       <SafeAreaView>
         <View className="flex-row justify-between p-6 bg-white">
           <TouchableOpacity
-            onPress={() => router.push("/screens/merchant-welcome-screen")}
+            onPress={() => router.back()}
           >
             <Ionicons name="arrow-back" size={24} color="black" />
           </TouchableOpacity>

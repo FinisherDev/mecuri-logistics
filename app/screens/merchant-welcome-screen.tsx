@@ -1,33 +1,153 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as Location from 'expo-location';
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Switch, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import DeliveryAcceptanceModal, { DeliveryRequest } from "../components/DeliveryAcceptanceModal";
-import { deliveryWebSocket, WebSocketMessage } from "../services/delivery-websocket";
-import { getUserData } from "../utils/auth-storage";
+import DriverOfferModal from "../components/DeliveryAcceptanceModal";
+import IncomingCallModal from "../components/IncomingCallModal";
+import AuthService from "../services/axiosApi";
+import CallService from '../services/callService';
+import DeliveryService from '../services/deliveryService';
+import LocationService from "../services/locationService";
+import type { DeliveryOffer, OfferNotification, User } from '../services/types';
+import { adaptCallUser, adaptNewOffer, adaptUser } from "../utils/adapters";
+import { getApiUrl } from "../utils/api_url";
+import { getUserData, UserData } from "../utils/auth-storage";
 import MenuScreen from "./menu-screen";
 
-interface UserData {
+
+/*interface UserData {
   name: string;
   isVerified: boolean;
-}
+}*/
+
+const API_URL = getApiUrl();
 
 export default function MerchantWelcomeScreen() {
   const router = useRouter();
   const [menuVisible, setMenuVisible] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [wsConnected, setWsConnected] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
+  const [currentLocation, setCurrentLocation] = useState<string>('');
+  //const [wsConnected, setWsConnected] = useState(false);
   
   // Delivery request modal state
-  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
-  const [currentDeliveryRequest, setCurrentDeliveryRequest] = useState<DeliveryRequest | null>(null);
+  //const [showDeliveryModal, setShowDeliveryModal] = useState(false);
+  const [currentOffer, setCurrentOffer] = useState<DeliveryOffer | null>(null);
+  const [showOfferModal, setShowOfferModal] = useState(false);
+  //const [pendingOffers, setPendingOffers] = useState<DeliveryOffer[]>([]);
+
+  //Call Modal State
+  const [caller, setCaller] = useState<User | null>(null); //Will need to create an adapter for this one
+  const [callId, setCallId] = useState(0);
+  const [isConnected, setIsConnected] = useState(false);
+  const [callStatus, setCallStatus] = useState<string>('calling');
+  const [showCallModal, setShowCallModal] = useState(false);
+
+
+  //const [currentDeliveryRequest, setCurrentDeliveryRequest] = useState<DeliveryRequest | null>(null);
 
   useEffect(() => {
     fetchUserData();
-    connectSocket();
+    //connectSocket();
+    DeliveryService.connectWebSocket().catch(console.error);
+
+    // Listen for new offers
+    const listenerId = 'driver_dashboard';
+    DeliveryService.addListener(listenerId, handleOfferNotification);
+
+    // Load pending offers
+    //loadPendingOffers();
+
+    return () => {
+      DeliveryService.removeListener(listenerId);
+    };
   }, []);
+
+  useEffect(() => {
+    //connectSocket();
+    CallService.connectWebSocket().catch(console.error);
+
+    // Listen for new offers
+    const listenerId = 'driver_dashboard';
+    CallService.addListener(listenerId, handleCallNotification);
+
+    // Load pending offers
+    //loadPendingOffers();
+
+    return () => {
+      CallService.removeListener(listenerId);
+    };
+  }, []);    
+
+  useEffect(() => {
+    if (isOnline) {
+      startSharing();
+    } else {
+      stopSharing();
+    }
+
+    return () => {
+      cleanup();
+    };
+  }, [isOnline]);
+
+  const startSharing = async () => {
+    try {
+      const hasPermission = await LocationService.requestLocationpermission();
+      if (!hasPermission) {
+        Alert.alert('Permission Required', 'Location Access neede to go online.');
+        setIsOnline(false);
+        return;
+      }
+
+      const initialLocation = await LocationService.getCurrentLocation();
+      updateLocationDisplay(initialLocation);
+
+      console.log('Driver is now online and sharing location');
+
+      await LocationService.connectToDriverLocationWS();
+
+      await LocationService.startLocationTracking(
+        (coords) => {
+          updateLocationDisplay(coords);
+
+          LocationService.sendLocationUpdate(coords);
+        },
+        {
+          accuracy: Location.Accuracy.High,
+          distanceFilter: 10,
+          interval: 5000
+        }
+      );
+    } catch (error) {
+      console.error('Error sharing location:', error);
+      Alert.alert('Error', 'Failed to share location');
+      setIsOnline(false);
+    }
+  }
+
+  const stopSharing = () => {
+    LocationService.stopLocationTracking();
+    LocationService.disconnectWS();
+    setCurrentLocation('Offline');
+    setIsOnline(false);
+    console.log('Driver stopped sharing location');
+  }
+
+  const cleanup = async() => {
+    await LocationService.cleanup();
+  }
+
+  const updateLocationDisplay = (coords: any) => {
+    setCurrentLocation(
+      `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}\n` +
+      `Speed: ${coords.speed ? (coords.speed * 3.6).toFixed(1) : '0'} km/h \n` +
+      `Accuracy: +/-${coords.accuracy?.toFixed(0) || '?'} m`
+    )
+  }
 
   const fetchUserData = async () => {
     try {
@@ -39,15 +159,11 @@ export default function MerchantWelcomeScreen() {
         console.log("User data loaded:", storedUserData);
       } else {
         // Fallback to API if no stored data
-        const response = await fetch("http://10.10.30.42:8000/api/users/", {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYzNjYzMDg1LCJpYXQiOjE3NjM1NzY2OTksImp0aSI6ImQ3MzUwYjFjNzY4ZDRlODQ5YjgwYjE5YjJiMjMzMWU3IiwidXNlcl9pZCI6IjcifQ.tMiP10-2fW-FFkoRlDvBGzeCBtJyFQ9dMOLTo00Belg`,
-          },
-        });
-        const data = await response.json();
+        const response = await AuthService.get(`${API_URL}/api/users/`);
+        const data = await response.data;
+        const userData = adaptUser(data);
         console.log("User data from API:", data);
-        setUserData(data);
+        setUserData(userData);
       }
     } catch (error) {
       console.error("Error fetching user data:", error);
@@ -56,82 +172,112 @@ export default function MerchantWelcomeScreen() {
     }
   };
 
-  const connectSocket = () => {
-    // Get driver ID from user data (adjust based on your data structure)
-    const driverId = userData?.id || "driver_123";
-    
-    console.log("Connecting WebSocket for driver:", driverId);
-    
-    // Connect to WebSocket
-    deliveryWebSocket.connect(driverId);
+  const handleOfferNotification = (data: OfferNotification) => {
+    console.log('Offer notification:', data);
 
-    // Listen for connection status changes
-    const unsubscribeConnection = deliveryWebSocket.onConnectionChange((connected) => {
-      console.log("WebSocket connection status:", connected);
-      setWsConnected(connected);
-      
-      if (connected) {
-        // Update driver status to online when connected
-        deliveryWebSocket.updateDriverStatus('online');
-      }
-    });
+    switch (data.type) {
+      case 'new_offer':
+        const offer = adaptNewOffer(data.offer);
+        console.log(data.offer);
+        setCurrentOffer(offer);
+        setShowOfferModal(true);
+        break;
 
-    // Listen for incoming messages
-    const unsubscribeMessages = deliveryWebSocket.onMessage((message: WebSocketMessage) => {
-      console.log("Received message:", message);
-      
-      if (message.type === 'delivery_request') {
-        // Show delivery acceptance modal
-        const deliveryRequest: DeliveryRequest = message.data;
-        setCurrentDeliveryRequest(deliveryRequest);
-        setShowDeliveryModal(true);
-      } else if (message.type === 'request_cancelled') {
-        // Hide modal if request was cancelled
-        setShowDeliveryModal(false);
-        setCurrentDeliveryRequest(null);
-      }
-    });
+      case 'offer_countered':
+        const counter = data.offer
+        if (!counter) return;
 
-    // Listen for errors
-    const unsubscribeErrors = deliveryWebSocket.onError((error) => {
-      console.error("WebSocket error:", error);
-    });
+        setCurrentOffer(
+          (prev) => {
+            if (!prev) return prev;
 
-    // Cleanup on unmount
-    return () => {
-      unsubscribeConnection();
-      unsubscribeMessages();
-      unsubscribeErrors();
-      deliveryWebSocket.disconnect();
-    };
+            return {
+              ...prev,
+              driver_counter_fee: counter.price,
+              current_fee: counter.price
+            }
+          }
+        );
+        setShowOfferModal(true);
+        break;
+
+      case 'offer_accepted':
+        // Navigate to active delivery screen
+        console.log('Offer accepted:', data.offer);
+        break;
+
+      case 'offer_declined':
+        setShowOfferModal(false);
+        setCurrentOffer(null);
+        break;
+
+      case 'offer_expired':
+        setShowOfferModal(false);
+        setCurrentOffer(null);
+        break;
+    }
+  };
+  
+  const handleCallNotification = (data: any): void => {
+    switch (data.action) {
+      case 'incoming_call':
+        console.log("Caller", data.caller);
+        const callUser = adaptCallUser(data.caller);
+        setCaller(callUser);
+        setCallId(data.call_id);
+        setShowCallModal(true);
+        break;
+     }
+  }; 
+
+  /*const loadPendingOffers = async () => {
+    try {
+      const offers = await DeliveryService.getPendingOffers();
+      setPendingOffers(offers);
+    } catch (error) {
+      console.error('Error loading pending offers:', error);
+    }
+  };*/
+
+  const handleAcceptOffer = (offer: DeliveryOffer) => {
+    console.log('Offer accepted:', offer);
+    setShowOfferModal(false);
+    setCurrentOffer(null);
+    // Navigate to active delivery screen
   };
 
-  // Handle delivery request acceptance
-  const handleAcceptDelivery = (requestId: string) => {
-    console.log("Accepting delivery:", requestId);
-    
-    // Send acceptance to backend via WebSocket
-    deliveryWebSocket.acceptDeliveryRequest(requestId);
-    
-    // Hide modal
-    setShowDeliveryModal(false);
-    setCurrentDeliveryRequest(null);
-    
-    // TODO: Navigate to delivery details screen or active delivery screen
-    // router.push(`/screens/active-delivery-screen?deliveryId=${requestId}`);
+  const handleDeclineOffer = (offer: DeliveryOffer) => {
+    console.log('Offer declined:', offer);
+    setShowOfferModal(false);
+    setCurrentOffer(null);
+    //loadPendingOffers();
   };
 
-  // Handle delivery request decline
-  const handleDeclineDelivery = (requestId: string) => {
-    console.log("Declining delivery:", requestId);
-    
-    // Send decline to backend via WebSocket
-    deliveryWebSocket.declineDeliveryRequest(requestId, "Driver declined");
-    
-    // Hide modal
-    setShowDeliveryModal(false);
-    setCurrentDeliveryRequest(null);
+  const handleDeclineCall = async () => {
+    await CallService.declineCall(callId);
+    console.log('Call declined');
+    setShowCallModal(false);
   };
+
+  const handleAcceptCall = async () => {
+    try {
+      const call = await CallService.acceptCall(callId);
+      setShowCallModal(false);
+      router.push({
+        pathname: '/screens/call-screen', 
+        params: {
+          callId: call.id,
+          callData: JSON.stringify(call),
+          isIncoming: 'true',
+      },});
+    } catch (error) {
+      console.error('Error initiating call:', error);
+      Alert.alert('Error', 'Failed to initiate call');
+    }
+    
+  };
+
+  //router.push("/screens/checklist-screen")
 
   if (loading) {
     return (
@@ -162,7 +308,7 @@ export default function MerchantWelcomeScreen() {
       <View className="flex-1 px-6 py-4">
         {/* Welcome Text */}
         <Text className="text-2xl font-bold mb-8">
-          Welcome, {userData?.name || "User"}
+          Welcome, { userData?.first_name || "User"}
         </Text>
 
         {/* Registration Card */}
@@ -199,18 +345,52 @@ export default function MerchantWelcomeScreen() {
         </View>
 
         {/* Additional content can go here */}
+
+        <View>
+          <View>
+            <Text>
+              {isOnline? 'Online': 'Offline'}
+            </Text>
+            <Switch 
+              value={isOnline}
+              onValueChange={setIsOnline}
+              trackColor={{ false: '#767577', true: '#4CAF50' }}
+              thumbColor={isOnline? '#fff' : '#f4f3f4'}
+            />
+          </View>
+          {isOnline && (
+            <Text>
+              {currentLocation}
+            </Text>
+          )}
+        </View>
+        <TouchableOpacity
+          onPress={() => console.log("Dey Play")}
+        >
+          <Text>
+            Calll
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Menu Overlay - Slides in from left */}
       <MenuScreen visible={menuVisible} onClose={() => setMenuVisible(false)} />
 
       {/* Delivery Acceptance Modal */}
-      <DeliveryAcceptanceModal
-        visible={showDeliveryModal}
-        deliveryRequest={currentDeliveryRequest}
-        onAccept={handleAcceptDelivery}
-        onDecline={handleDeclineDelivery}
-        autoDeclineSeconds={30}
+      <DriverOfferModal
+        visible={showOfferModal}
+        offer={currentOffer}
+        onClose={() => setShowOfferModal(false)}
+        onAccept={handleAcceptOffer}
+        onDecline={handleDeclineOffer}
+      />
+
+      {/* Incoming Call Modal */}
+      <IncomingCallModal
+        visible={showCallModal}
+        caller={caller}
+        onAccept={handleAcceptCall}
+        onDecline={handleDeclineCall}
       />
     </SafeAreaView>
   );

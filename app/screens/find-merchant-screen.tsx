@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useNavigation } from "@react-navigation/native";
+import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   Animated,
   Linking,
   Modal,
@@ -11,8 +13,16 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE, Region } from "react-native-maps";
+import MapView from "react-native-maps";
 import { useDelivery } from "../../context/delivery-context";
+import ChatService from "../services/chatServices";
+import DeliveryService from '../services/deliveryService';
+import { OfferAcceptance } from "../services/types";
+import { adaptOfferAcceptance } from "../utils/adapters";
+import { getWsUrl } from '../utils/api_url';
+
+const WS_URL = getWsUrl();
+//const API_URL = getApiUrl();
 
 // Types
 interface Courier {
@@ -39,10 +49,11 @@ const FindMerchantScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { currentLocation, dropOffLocation } = useDelivery();
   const mapRef = useRef<MapView>(null);
-
-  const [searchState, setSearchState] = useState<"searching" | "found">(
+  const socketRef = useRef<WebSocket | null>(null);
+  const [searchState, setSearchState] = useState<"searching" | "negotiating" | "found">(
     "searching"
   );
+  const [currentOffer, setCurrentOffer] = useState<OfferAcceptance | null>(null);
   const [showMerchantModal, setShowMerchantModal] = useState<boolean>(false);
   const [arrivalTime, setArrivalTime] = useState<number>(4);
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -61,18 +72,40 @@ const FindMerchantScreen: React.FC = () => {
   };
 
   useEffect(() => {
-    // Simulate searching for merchant
-    const searchTimer = setTimeout(() => {
-      setSearchState("found");
-      setShowMerchantModal(true);
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 50,
-        friction: 7,
-      }).start();
-    }, 3000);
+    DeliveryService.connectWebSocket().catch(console.error);
+    
+    // Listen for new offers
+    const listenerId = 'driver_dashboard';
+    DeliveryService.addListener(listenerId, handleOfferNotification);
 
+    // Load pending offers
+    //loadPendingOffers();
+
+    return () => {
+      DeliveryService.removeListener(listenerId);
+    };
+  }, []);
+
+  const handleOfferNotification = (data: any) => {
+    switch (data.type) {
+      case "offer_accepted":
+        const acceptedOffer = adaptOfferAcceptance(data.offer);
+        setCurrentOffer(acceptedOffer);
+        setSearchState("found");
+
+        setShowMerchantModal(true);
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          useNativeDriver: true,
+          tension: 50,
+          friction: 7,
+        }).start();
+        break;
+    }
+  };
+
+
+  useEffect(() => {
     // Animate progress bar
     Animated.loop(
       Animated.sequence([
@@ -88,8 +121,6 @@ const FindMerchantScreen: React.FC = () => {
         }),
       ])
     ).start();
-
-    return () => clearTimeout(searchTimer);
   }, []);
 
   useEffect(() => {
@@ -102,23 +133,65 @@ const FindMerchantScreen: React.FC = () => {
     }
   }, [searchState]);
 
-  const handleCall = (): void => {
-    setShowMerchantModal(false);
-    setTimeout(() => {
-      navigation.navigate("calling", { courier: mockCourier });
-    }, 300);
-  };
+  const handleCall = async () => {
+      if (!currentOffer?.rider) return;
 
-  const handleMessage = (): void => {
-    setShowMerchantModal(false);
-    setTimeout(() => {
-      navigation.navigate("chat", { courier: mockCourier });
-    }, 300);
-  };
+      let name = `${currentOffer.rider.first_name} ${currentOffer.rider.last_name}`
+      Alert.alert(
+        'Call Merchant',
+        `Call ${name}?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {/*
+            text: 'Voice Call',
+            onPress: async () => {
+              try {
+                const call = await CallService.initiateCall(currentOffer.rider!.id);
+                
+                router.push({
+                  pathname: '/screens/call-screen', 
+                  params: {
+                    callId: call.id,
+                    callData: JSON.stringify(call),
+                    isIncoming: 'false',
+                },});
+              } catch (error) {
+                console.error('Error initiating call:', error);
+                Alert.alert('Error', 'Failed to initiate call');
+              }
 
-  const handleDirectCall = (): void => {
-    Linking.openURL(`tel:${mockCourier.phone}`);
-  };
+            },
+          */},
+          {
+            text: 'Phone Call',
+            onPress: () => {
+              Linking.openURL(`tel:${currentOffer.rider!.phone}`);
+            },
+          },
+        ]
+      );
+    };
+
+  const handleMessage = async () => {
+      if (!currentOffer?.rider) return;
+  
+      try {
+        const room = await ChatService.createOrGetChat(currentOffer.rider.id);
+        let name = `${currentOffer.rider.first_name} ${currentOffer.rider.last_name}`
+        
+        router.push({
+          pathname: "/screens/chat-screen",
+          params: {
+            roomId: room.id,
+            roomName: name,
+            otherUser: JSON.stringify(currentOffer.rider),
+          }
+        });
+      } catch (error) {
+        console.error('Error opening chat:', error);
+        Alert.alert('Error', 'Failed to open chat');
+      }
+    };
 
   const progressWidth = progressAnim.interpolate({
     inputRange: [0, 1],
@@ -141,7 +214,7 @@ const FindMerchantScreen: React.FC = () => {
     <View className="flex-1">
       <StatusBar barStyle="dark-content" />
 
-      {/* Map View */}
+      {/* Map View 
       <MapView
         ref={mapRef}
         provider={PROVIDER_GOOGLE}
@@ -151,7 +224,7 @@ const FindMerchantScreen: React.FC = () => {
         showsMyLocationButton={false}
         showsCompass={false}
       >
-        {/* Current Location Marker */}
+        {/* Current Location Marker }
         <Marker
           coordinate={{
             latitude: currentLocation.latitude,
@@ -161,7 +234,7 @@ const FindMerchantScreen: React.FC = () => {
           pinColor="#ef4444"
         />
 
-        {/* Drop-off Location Marker */}
+        {/* Drop-off Location Marker }
         {dropOffLocation && (
           <Marker
             coordinate={{
@@ -172,7 +245,7 @@ const FindMerchantScreen: React.FC = () => {
             pinColor="#22c55e"
           />
         )}
-      </MapView>
+      </MapView>*/}
 
       {/* Top Bar */}
       <View className="absolute top-0 left-0 right-0 pt-12 pb-4 px-4 flex-row items-center justify-between bg-transparent">
@@ -223,7 +296,7 @@ const FindMerchantScreen: React.FC = () => {
         </View>
       )}
 
-      {/* Merchant Found Modal */}
+      { /*Merchant Found Modal*/ }
       <Modal
         visible={showMerchantModal}
         transparent={true}
@@ -294,7 +367,7 @@ const FindMerchantScreen: React.FC = () => {
                 </TouchableOpacity>
               </View>
 
-              {/* Amount */}
+             { /*Amount*/ }
               <View className="bg-gray-50 rounded-xl p-4 mb-4">
                 <Text className="text-center text-sm text-gray-600 mb-1">
                   Amount:
@@ -304,7 +377,7 @@ const FindMerchantScreen: React.FC = () => {
                 </Text>
               </View>
 
-              {/* Addresses */}
+               {/* Addresses*/ }
               <View className="space-y-3">
                 <View className="flex-row items-start">
                   <View className="w-6 h-6 bg-green-500 rounded-full items-center justify-center mr-3 mt-1">

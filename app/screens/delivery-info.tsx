@@ -16,6 +16,10 @@ import {
 } from "../components/PackageDetailsModal";
 import { PickupAddressModal } from "../components/PickupAddressModal";
 import { useLocation } from "../context/LocationContext";
+import AuthService from "../services/axiosApi";
+import { getApiUrl } from "../utils/api_url";
+
+const API_URL = getApiUrl();
 
 interface DeliveryInfoState {
   pickupAddress: string | null;
@@ -96,26 +100,19 @@ export default function DeliveryInfoScreen() {
       return;
     }
 
-    const response = await fetch(
-      "http://10.10.30.42:8000/api/delivery/orders/",
+    const response = await AuthService.post(
+      `${API_URL}/api/delivery/orders/`,
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYzNjYyODE2LCJpYXQiOjE3NjM1NzY0MTYsImp0aSI6ImFhNjU0MmM3OGVmNDQ5ZDlhNTA0ODg1ZWQ2NzVjMzk1IiwidXNlcl9pZCI6IjUifQ.NGQzFEh1sozk_1EKFHULwU6LuTuVoLl4d5UqZgM304c`,
-        },
-        body: JSON.stringify({
-          pickup_latitude: state.pickupLatitude,
-          pickup_longitude: state.pickupLongitude,
-          dropoff_latitude: state.dropOffLatitude,
-          dropoff_longitude: state.dropOffLongitude,
-          item_type: state.packageDetails!.type,
-          item_category: state.packageDetails!.category,
-          item_cost: state.packageDetails!.itemValue,
-        }),
+        pickup_latitude: state.pickupLatitude,
+        pickup_longitude: state.pickupLongitude,
+        dropoff_latitude: state.dropOffLatitude,
+        dropoff_longitude: state.dropOffLongitude,
+        item_type: state.packageDetails!.type,
+        item_category: state.packageDetails!.category,
+        suggested_cost: state.packageDetails!.itemValue,
       }
     );
-    const data = await response.json();
+    const data = await response.data;
     console.log("Create delivery response:", data);
 
     // Save delivery info to context

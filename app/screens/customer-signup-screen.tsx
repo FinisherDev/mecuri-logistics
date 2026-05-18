@@ -13,8 +13,11 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { apiRequest, validateEmail, validatePassword, validatePhone } from "../utils/api-error-handler";
-import { saveAuthToken, saveUserData, saveUserType, UserData } from "../utils/auth-storage";
+import AuthService from "../services/axiosApi";
+import { validateEmail, validatePassword, validatePhone } from "../utils/api-error-handler";
+//import { getApiUrl } from "../utils/api_url";
+import { saveAuthTokens, saveUserData, saveUserType } from "../utils/auth-storage";
+
 
 export default function MerchantSignupScreen() {
   const router = useRouter();
@@ -63,36 +66,28 @@ export default function MerchantSignupScreen() {
 
     try {
       // Make API request with error handling
-      const data = await apiRequest<{
-        token?: string;
-        access?: string;
-        user?: UserData;
-        [key: string]: any;
-      }>(
-        "http://10.10.30.220:8000/api/users/register/",
+      const response = await AuthService.post(
+        `/api/users/register/`,
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            first_name: firstName,
-            last_name: lastName,
-            email,
-            phone_number,
-            password,
-            role: "customer",
-          }),
+          first_name: firstName,
+          last_name: lastName,
+          email,
+          phone_number,
+          password,
+          role: "customer",
         },
-        20000 // 20 second timeout for signup
       );
+
+      const data = response.data;
 
       console.log("Signup successful:", data);
 
       // Store auth token (handle different token field names)
-      const token = data.token || data.access;
-      if (token) {
-        await saveAuthToken(token);
+      if (data) {
+        await saveAuthTokens({
+          access: data.tokens.access,
+          refresh: data.tokens.refresh
+        });
       }
 
       // Store user data if available
@@ -121,7 +116,7 @@ export default function MerchantSignupScreen() {
   };
 
   const handleSignInPress = () => {
-    router.push("/");
+    router.replace("/screens/login-credentials-screen");
   };
 
   const handleAppleSignup = () => {

@@ -11,6 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import AuthService from "../services/axiosApi";
+import { getApiUrl } from "../utils/api_url";
 
 // Types
 interface Transaction {
@@ -28,6 +30,8 @@ interface WalletData {
   rating: number;
   transactions: Transaction[];
 }
+
+const API_URL = getApiUrl();
 
 export default function WalletScreen() {
   const router = useRouter();
@@ -50,25 +54,12 @@ export default function WalletScreen() {
   const fetchWalletData = async () => {
     try {
       // Replace with your actual API endpoint
-      const response = await fetch("http://10.10.30.172:8000/api/wallet/", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYzNTcwMjQ1LCJpYXQiOjE3NjM0ODM4NDUsImp0aSI6Ijg5YzFhOGMzZDFkOTRkZDM4NDA1YTQ5MDhkZDJiNmZlIiwidXNlcl9pZCI6IjcifQ.5Wki5Ahvye2f0qrpBnbE7cUM3gmXQgKOAKHnvC0QoUo`,
-        },
-      });
-      const apiData = await response.json();
+      const response = await AuthService.get(`${API_URL}/api/wallet/`);
+      const apiData = await response.data;
       console.log("Response wallet data", apiData);
 
-      const res = await fetch(
-        "http://10.10.30.172:8000/api/wallet/transactions/",
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzYzNTcwMjQ1LCJpYXQiOjE3NjM0ODM4NDUsImp0aSI6Ijg5YzFhOGMzZDFkOTRkZDM4NDA1YTQ5MDhkZDJiNmZlIiwidXNlcl9pZCI6IjcifQ.5Wki5Ahvye2f0qrpBnbE7cUM3gmXQgKOAKHnvC0QoUo`,
-          },
-        }
-      );
-      const transactions = await res.json();
+      const res = await AuthService.get(`${API_URL}/api/wallet/transactions/`);
+      const transactions = await res.data;
       console.log("Response wallet data", transactions);
 
       // Mock data for now - replace with actual API call

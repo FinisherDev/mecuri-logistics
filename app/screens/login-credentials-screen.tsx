@@ -13,8 +13,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { apiRequest, validateEmail } from "../utils/api-error-handler";
-import { saveAuthToken, saveUserData, saveUserType, UserData } from "../utils/auth-storage";
+import AuthService from "../services/axiosApi";
+import { validateEmail } from "../utils/api-error-handler";
+import { getApiUrl } from "../utils/api_url";
+import { saveAuthTokens, saveUserData, saveUserType } from "../utils/auth-storage";
+
+const API_URL = getApiUrl();
 
 export default function LoginCredentialsScreen() {
   const router = useRouter();
@@ -42,7 +46,7 @@ export default function LoginCredentialsScreen() {
 
     setLoading(true);
     try {
-      const role = userType === "merchant" ? "driver" : "customer";
+      const role = userType === "merchant" ? "rider" : "customer";
 
       console.log("Attempting login with:", {
         email,
@@ -51,27 +55,21 @@ export default function LoginCredentialsScreen() {
       });
 
       // Make API request with error handling
-      const data = await apiRequest<{
-        token?: string;
-        access?: string;
-        user?: UserData;
-        [key: string]: any;
-      }>(
-        "http://10.10.30.42:8001/api/users/login/",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password, role }),
-        },
-        15000 // 15 second timeout
+      const response = await AuthService.post(
+        `${API_URL}/api/users/login/`,
+        { email, password, role }
       );
 
-      console.log("Login successful:", data);
+      const data = response.data
+
+      console.log("Login successful:", data.tokens);
 
       // Store auth token (handle different token field names)
-      const token = data.token || data.access;
-      if (token) {
-        await saveAuthToken(token);
+      if (data) {
+        await saveAuthTokens({
+          access: data.tokens.access,
+          refresh: data.tokens.refresh
+        });
       }
 
       // Store user data if available

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Storage keys
 const AUTH_TOKEN_KEY = '@mecuri_auth_token';
+const REFRESH_TOKEN_KEY = '@mercuri_refresh_token';
 const USER_DATA_KEY = '@mecuri_user_data';
 const USER_TYPE_KEY = '@mecuri_user_type';
 
@@ -11,16 +12,17 @@ export interface UserData {
   first_name?: string;
   last_name?: string;
   phone_number?: string;
-  role: 'customer' | 'driver';
+  role: 'merchant' | 'customer';
   [key: string]: any;
 }
 
 /**
  * Save authentication token to secure storage
  */
-export const saveAuthToken = async (token: string): Promise<void> => {
+export const saveAuthTokens = async ({access, refresh} : {access: string, refresh: string}): Promise<void> => {
   try {
-    await AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+    await AsyncStorage.setItem(AUTH_TOKEN_KEY, access);
+    await AsyncStorage.setItem(REFRESH_TOKEN_KEY, refresh);
   } catch (error) {
     console.error('Error saving auth token:', error);
     throw new Error('Failed to save authentication token');
@@ -33,6 +35,15 @@ export const saveAuthToken = async (token: string): Promise<void> => {
 export const getAuthToken = async (): Promise<string | null> => {
   try {
     return await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+  } catch (error) {
+    console.error('Error getting auth token:', error);
+    return null;
+  }
+};
+
+export const getRefreshToken = async (): Promise<string | null> => {
+  try {
+    return await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
   } catch (error) {
     console.error('Error getting auth token:', error);
     return null;

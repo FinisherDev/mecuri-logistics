@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 
 export default function AddFundsScreen() {
@@ -13,7 +12,7 @@ export default function AddFundsScreen() {
 
   const handleBankTransfer = () => {
     // Navigate to bank transfer screen
-    router.push("/screens/bank-transfer-screen");
+    //router.push("/screens/bank-transfer-screen");
   };
 
   return (

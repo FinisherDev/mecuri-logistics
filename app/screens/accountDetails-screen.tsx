@@ -1,7 +1,7 @@
 import { useRegistration } from "@/context/registration-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   FlatList,
@@ -88,7 +88,7 @@ export default function AccountDetailsScreen() {
       <SafeAreaView>
         <View className="flex-row justify-between p-6 bg-white">
           <TouchableOpacity
-            onPress={() => router.push("/screens/merchant-welcome-screen")}
+            onPress={() => router.back()}
           >
             <Ionicons name="arrow-back" size={24} color="black" />
           </TouchableOpacity>

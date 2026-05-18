@@ -3,15 +3,15 @@ import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Pressable,
-    SafeAreaView,
-    Text,
-    View,
+  ActivityIndicator,
+  Pressable,
+  SafeAreaView,
+  Text,
+  View,
 } from "react-native";
-import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import MapView from "react-native-maps";
 import nominatimService, {
-    LocationSuggestion,
+  LocationSuggestion,
 } from "../../services/nominatimService";
 import LocationSearchModal from "../components/LocationSearchModal";
 import { useLocation } from "../context/LocationContext";
@@ -305,17 +305,17 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      {/* Map View */}
+      {/* Map View *
       <MapView
         ref={mapRef}
-        provider={PROVIDER_GOOGLE}
+        provider={undefined}
         style={{ flex: 1 }}
         initialRegion={initialRegion}
         showsUserLocation={true}
         showsMyLocationButton={true}
         zoomControlEnabled={true}
       >
-        {/* Map Markers */}
+        {/* Map Markers 
         {mapMarkers.map((marker) => (
           <Marker
             key={marker.id}
@@ -328,7 +328,7 @@ export default function HomeScreen() {
             pinColor={marker.color}
           />
         ))}
-      </MapView>
+      </MapView>*/}
 
       {/* Menu Button - Top Left */}
       <Pressable
