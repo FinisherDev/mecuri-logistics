@@ -8,12 +8,11 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
-  Image,
   ScrollView,
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
-  View,
+  View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -259,7 +258,7 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
               <>
                 {/* Profile Section */}
                 <View className="flex-row items-center mb-4">
-                  {/* Avatar */}
+                  {/* Avatar 
                   {profile?.avatar ? (
                     <Image
                       source={{ uri: profile.avatar }}
@@ -271,7 +270,7 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
                         {profile ? getInitials(profile.name) : "R"}
                       </Text>
                     </View>
-                  )}
+                  )}*/}
 
                   {/* User Info */}
                   <View className="ml-4 flex-1">
@@ -279,20 +278,20 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
                       className="text-white font-bold text-lg"
                       numberOfLines={1}
                     >
-                      {profile?.name || "RUE Logistics"}
+                      {"Mercuri Logistics" /*profile?.name || "RUE Logistics"*/}
                     </Text>
-                    <Text className="text-white text-xs" numberOfLines={1}>
+                    {/*<Text className="text-white text-xs" numberOfLines={1}>
                       {profile?.totalRides || 0} Rides
-                    </Text>
+                    </Text>*/}
 
-                    {/* Star Rating */}
+                    {/* Star Rating 
                     <View className="flex-row mt-1">
                       {profile && renderStars(profile.rating)}
-                    </View>
+                    </View>*/}
                   </View>
                 </View>
 
-                {/* Online Status */}
+                {/* Online Status 
                 <View className="flex-row items-center">
                   <View
                     className={`w-3 h-3 rounded-full mr-2 ${
@@ -302,7 +301,7 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
                   <Text className="text-white font-semibold text-sm">
                     {profile?.isOnline ? "ONLINE!" : "OFFLINE"}
                   </Text>
-                </View>
+                </View>*/}
               </>
             )}
           </View>

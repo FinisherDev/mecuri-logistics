@@ -99,6 +99,7 @@ export interface DeliveryOffer {
  export interface OfferAcceptance {
   id: string;
   rider: User | null;
+  amount: number;
 }
 
 export interface OfferNotification {

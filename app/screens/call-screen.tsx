@@ -1,4 +1,11 @@
+import {
+  LiveKitRoom,
+  useLocalParticipant,
+  useRoomContext,
+  useTracks,
+} from '@livekit/react-native';
 import { useLocalSearchParams, useNavigation } from "expo-router";
+import { Track } from 'livekit-client';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
@@ -10,17 +17,81 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Room } from '@livekit/react-native';
 import Sound from 'react-native-sound';
-import {
-  destroy,
-  enableSpeakerphone,
-  initialize,
-  joinRoom,
-  muteLocalAudio,
-} from '../services/livekitService';
 import CallService from '../services/callService';
+import { configureSpeakerphone, startAudioSession, stopAudioSession } from '../services/livekitService';
+import type { LiveKitTokenData } from '../services/types';
 
+// ─── Inner component that uses LiveKit hooks (must be inside LiveKitRoom) ───
+const CallControls: React.FC<{
+  onEndCall: () => void;
+  onParticipantJoined: () => void;
+  onParticipantLeft: () => void;
+}> = ({ onEndCall, onParticipantJoined, onParticipantLeft }) => {
+  const room = useRoomContext();
+  const { localParticipant } = useLocalParticipant();
+  const [isMuted, setIsMuted] = useState(false);
+  const [isSpeakerOn, setIsSpeakerOn] = useState(false);
+
+  // Watch for remote participants
+  const tracks = useTracks([Track.Source.Microphone]);
+
+  useEffect(() => {
+    const remoteTracks = tracks.filter(
+      t => t.participant.identity !== localParticipant?.identity
+    );
+    if (remoteTracks.length > 0) {
+      onParticipantJoined();
+    }
+  }, [tracks]);
+
+  useEffect(() => {
+    const handleParticipantLeft = () => {
+      onParticipantLeft();
+    };
+
+    room.on('participantDisconnected', handleParticipantLeft);
+    return () => {
+      room.off('participantDisconnected', handleParticipantLeft);
+    };
+  }, [room]);
+
+  const toggleMute = async (): Promise<void> => {
+    const newMuteState = !isMuted;
+    await localParticipant?.setMicrophoneEnabled(!newMuteState);
+    setIsMuted(newMuteState);
+  };
+
+  const toggleSpeaker = async (): Promise<void> => {
+    const newSpeakerState = !isSpeakerOn;
+    await configureSpeakerphone(newSpeakerState);
+    setIsSpeakerOn(newSpeakerState);
+  };
+
+  return (
+    <View style={styles.controlsContainer}>
+      <TouchableOpacity
+        style={[styles.controlButton, isMuted && styles.controlButtonActive]}
+        onPress={toggleMute}>
+        <Text style={styles.controlIcon}>🎤</Text>
+        <Text style={styles.controlLabel}>{isMuted ? 'Unmute' : 'Mute'}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.controlButton, isSpeakerOn && styles.controlButtonActive]}
+        onPress={toggleSpeaker}>
+        <Text style={styles.controlIcon}>🔊</Text>
+        <Text style={styles.controlLabel}>Speaker</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.endCallButton} onPress={onEndCall}>
+        <Text style={styles.endCallIcon}>📞</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+// ─── Main screen ────────────────────────────────────────────────────────────
 const AudioCallScreen: React.FC = () => {
   const params = useLocalSearchParams();
   const callId = typeof params.callId === "string" ? parseInt(params.callId) : 0;
@@ -28,16 +99,14 @@ const AudioCallScreen: React.FC = () => {
   const isIncoming = params.isIncoming === "false" ? false : true;
   const navigation = useNavigation();
 
-  const [isMuted, setIsMuted] = useState(false);
-  const [isSpeakerOn, setIsSpeakerOn] = useState(false);
+  const [tokenData, setTokenData] = useState<LiveKitTokenData | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [callStatus, setCallStatus] = useState<string>(isIncoming ? 'connecting' : 'calling');
   const [callDuration, setCallDuration] = useState(0);
+  const [shouldConnect, setShouldConnect] = useState(false);
 
   const callTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialToneRef = useRef<Sound | null>(null);
-  const livekitInitialized = useRef(false);
-  const roomRef = useRef<Room | null>(null);   // replaces agoraEngineRef + eventHandlerRef
 
   useEffect(() => {
     requestPermissions();
@@ -55,13 +124,9 @@ const AudioCallScreen: React.FC = () => {
 
   useEffect(() => {
     CallService.connectWebSocket().catch(console.error);
-
     const listenerId = `call_screen_${callId}`;
     CallService.addListener(listenerId, handleCallNotification);
-
-    return () => {
-      CallService.removeListener(listenerId);
-    };
+    return () => CallService.removeListener(listenerId);
   }, [callId]);
 
   useEffect(() => {
@@ -70,21 +135,17 @@ const AudioCallScreen: React.FC = () => {
         setCallDuration(prev => prev + 1);
       }, 1000);
     }
-
     return () => {
-      if (callTimerRef.current) {
-        clearInterval(callTimerRef.current);
-      }
+      if (callTimerRef.current) clearInterval(callTimerRef.current);
     };
   }, [isConnected, callStatus]);
 
   const handleCallNotification = (data: any): void => {
     switch (data.action) {
       case 'call_accepted':
-        console.log('Call accepted');
         if (data.call_id === callId) {
           setCallStatus('accepted');
-          initializeLiveKit();
+          fetchTokenAndConnect();
         }
         break;
       case 'call_declined':
@@ -109,12 +170,9 @@ const AudioCallScreen: React.FC = () => {
           PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
         ]);
 
-        if (
-          granted['android.permission.RECORD_AUDIO'] ===
-          PermissionsAndroid.RESULTS.GRANTED
-        ) {
+        if (granted['android.permission.RECORD_AUDIO'] === PermissionsAndroid.RESULTS.GRANTED) {
           if (isIncoming) {
-            initializeLiveKit();
+            fetchTokenAndConnect();
             setCallStatus('ringing');
           } else {
             playDialTone();
@@ -128,7 +186,7 @@ const AudioCallScreen: React.FC = () => {
       }
     } else {
       if (isIncoming) {
-        initializeLiveKit();
+        fetchTokenAndConnect();
         setCallStatus('ringing');
       } else {
         playDialTone();
@@ -153,76 +211,18 @@ const AudioCallScreen: React.FC = () => {
     }
   };
 
-  const initializeLiveKit = async (): Promise<void> => {
-    if (livekitInitialized.current) return;
-
+  const fetchTokenAndConnect = async (): Promise<void> => {
     try {
       stopDialTone();
-
-      // Fetch LiveKit token from backend — replaces getAgoraToken
-      const tokenData = await CallService.getLiveKitToken(callId);
-      console.log('LiveKit token received');
-
-      const initialized = initialize(roomRef, {
-        onConnected: () => {
-          console.log('LiveKit connected');
-          setIsConnected(true);
-          setCallStatus('connected');
-        },
-        onParticipantJoined: (identity) => {
-          console.log('Remote participant joined:', identity);
-          setCallStatus('connected');
-        },
-        onParticipantLeft: (identity) => {
-          console.log('Remote participant left:', identity);
-          handleEndCall();
-        },
-        onDisconnected: () => {
-          console.log('LiveKit disconnected');
-          setIsConnected(false);
-        },
-        onError: (error) => {
-          console.error('LiveKit error:', error);
-        },
-      });
-
-      if (!initialized) {
-        Alert.alert('Error', 'Failed to initialize audio call');
-        return;
-      }
-
-      livekitInitialized.current = true;
-
-      // joinRoom takes (roomRef, token, serverUrl) — replaces joinChannel
-      const joined = await joinRoom(
-        roomRef,
-        tokenData.token,
-        tokenData.serverUrl
-      );
-
-      console.log('Join room result:', joined);
-
-      if (!joined) {
-        Alert.alert('Error', 'Failed to join call');
-      } else {
-        console.log('LiveKit room joined successfully');
-      }
+      await startAudioSession();
+      const data = await CallService.getLiveKitToken(callId);
+      setTokenData(data);
+      setShouldConnect(true);
+      console.log('LiveKit token received, connecting...');
     } catch (error) {
-      console.error('Error initializing LiveKit:', error);
+      console.error('Error fetching LiveKit token:', error);
       Alert.alert('Error', 'Failed to connect to call');
     }
-  };
-
-  const toggleMute = async (): Promise<void> => {
-    const newMuteState = !isMuted;
-    await muteLocalAudio(roomRef, newMuteState);
-    setIsMuted(newMuteState);
-  };
-
-  const toggleSpeaker = async (): Promise<void> => {
-    const newSpeakerState = !isSpeakerOn;
-    await enableSpeakerphone(roomRef, newSpeakerState);
-    setIsSpeakerOn(newSpeakerState);
   };
 
   const handleEndCall = async (): Promise<void> => {
@@ -238,11 +238,9 @@ const AudioCallScreen: React.FC = () => {
 
   const cleanup = async (): Promise<void> => {
     stopDialTone();
-    if (callTimerRef.current) {
-      clearInterval(callTimerRef.current);
-    }
-    await destroy(roomRef);
-    livekitInitialized.current = false;
+    if (callTimerRef.current) clearInterval(callTimerRef.current);
+    setShouldConnect(false);
+    await stopAudioSession();
   };
 
   const formatDuration = (seconds: number): string => {
@@ -282,29 +280,41 @@ const AudioCallScreen: React.FC = () => {
         <Text style={styles.statusText}>{getStatusText()}</Text>
       </View>
 
-      <View style={styles.controlsContainer}>
-        <TouchableOpacity
-          style={[styles.controlButton, isMuted && styles.controlButtonActive]}
-          onPress={toggleMute}
-          disabled={!isConnected}>
-          <Text style={styles.controlIcon}>🎤</Text>
-          <Text style={styles.controlLabel}>
-            {isMuted ? 'Unmute' : 'Mute'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.controlButton, isSpeakerOn && styles.controlButtonActive]}
-          onPress={toggleSpeaker}
-          disabled={!isConnected}>
-          <Text style={styles.controlIcon}>🔊</Text>
-          <Text style={styles.controlLabel}>Speaker</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={styles.endCallButton} onPress={handleEndCall}>
-        <Text style={styles.endCallIcon}>📞</Text>
-      </TouchableOpacity>
+      {/* LiveKitRoom wraps controls so hooks work inside */}
+      {shouldConnect && tokenData ? (
+        <LiveKitRoom
+          serverUrl={tokenData.serverUrl}
+          token={tokenData.token}
+          connect={shouldConnect}
+          audio={true}
+          video={false}
+          onConnected={() => {
+            console.log('LiveKit room connected');
+            setIsConnected(true);
+            setCallStatus('connected');
+          }}
+          onDisconnected={() => {
+            console.log('LiveKit room disconnected');
+            setIsConnected(false);
+          }}
+          onError={(error) => {
+            console.error('LiveKit error:', error);
+          }}
+        >
+          <CallControls
+            onEndCall={handleEndCall}
+            onParticipantJoined={() => setCallStatus('connected')}
+            onParticipantLeft={handleEndCall}
+          />
+        </LiveKitRoom>
+      ) : (
+        // Show controls without LiveKit when not yet connected
+        <View style={styles.controlsContainer}>
+          <TouchableOpacity style={styles.endCallButton} onPress={handleEndCall}>
+            <Text style={styles.endCallIcon}>📞</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
@@ -347,6 +357,7 @@ const styles = StyleSheet.create({
   controlsContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
+    alignItems: 'center',
     gap: 40,
     marginBottom: 60,
   },
@@ -381,7 +392,7 @@ const styles = StyleSheet.create({
   },
   endCallIcon: {
     fontSize: 35,
-    transform: [{rotate: '135deg'}],
+    transform: [{ rotate: '135deg' }],
   },
 });
 

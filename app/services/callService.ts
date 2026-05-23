@@ -1,10 +1,9 @@
-import { getApiUrl, getWsUrl } from '../utils/api_url';
+import { getWsUrl } from '../utils/api_url';
 import { getAuthToken } from '../utils/auth-storage';
 import AuthService from './axiosApi';
-import type { LiveKitTokenData, Call } from './types';  // AgoraTokenData → LiveKitTokenData
+import type { Call, LiveKitTokenData } from './types'; // AgoraTokenData → LiveKitTokenData
 
 const WS_URL = getWsUrl();
-const API_URL = getApiUrl();
 const MAX_RETRIES = 10;
 const BASE_DELAY = 1000;
 
@@ -67,7 +66,7 @@ class CallService {
 
   async initiateCall(receiverId: string): Promise<Call> {
     const response = await AuthService.post(
-      `${API_URL}/api/comms/calls/initiate/`,
+      `/api/comms/calls/initiate/`,
       {
         receiver_id: receiverId,
       }
@@ -78,7 +77,7 @@ class CallService {
 
   async acceptCall(callId: number): Promise<Call> {
     const response = await AuthService.post(
-      `${API_URL}/api/comms/calls/${callId}/accept/`,
+      `/api/comms/calls/${callId}/accept/`,
     );
 
     return await response.data;
@@ -86,7 +85,7 @@ class CallService {
 
   async declineCall(callId: number): Promise<Call> {
     const response = await AuthService.post(
-      `${API_URL}/api/comms/calls/${callId}/decline/`,
+      `/api/comms/calls/${callId}/decline/`,
     );
 
     return await response.data;
@@ -94,7 +93,7 @@ class CallService {
 
   async endCall(callId: number): Promise<Call> {
     const response = await AuthService.post(
-      `${API_URL}/api/comms/calls/${callId}/end/`,
+      `/api/comms/calls/${callId}/end/`,
     );
 
     return await response.data;
@@ -103,7 +102,7 @@ class CallService {
   // Renamed from getAgoraToken — URL updated to match new backend endpoint
   async getLiveKitToken(callId: number): Promise<LiveKitTokenData> {
     const response = await AuthService.post(
-      `${API_URL}/api/livekit/token/`,
+      `/api/livekit/token/`,
       {
         call_id: callId,
       }
@@ -114,7 +113,7 @@ class CallService {
 
   async getCallHistory(): Promise<Call[]> {
     const response = await AuthService.get(
-      `${API_URL}/api/comms/calls/history/`
+      `/api/comms/calls/history/`
     );
 
     return await response.data;

@@ -101,7 +101,7 @@ export default function DeliveryInfoScreen() {
     }
 
     const response = await AuthService.post(
-      `${API_URL}/api/delivery/orders/`,
+      `/api/delivery/orders/`,
       {
         pickup_latitude: state.pickupLatitude,
         pickup_longitude: state.pickupLongitude,
@@ -137,13 +137,8 @@ export default function DeliveryInfoScreen() {
       pathname: "/screens/find-merchant-screen",
       params: {
         pickupAddress: state.pickupAddress,
-        pickupLatitude: state.pickupLatitude?.toString(),
-        pickupLongitude: state.pickupLongitude?.toString(),
         dropOffAddress: state.dropOffAddress,
-        dropOffLatitude: state.dropOffLatitude?.toString(),
-        dropOffLongitude: state.dropOffLongitude?.toString(),
         packageType: state.packageDetails?.type,
-        packageValue: state.packageDetails?.itemValue,
       },
     });
   };

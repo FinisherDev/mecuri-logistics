@@ -29,7 +29,7 @@ export default function ReferralScreen() {
 
         <TextInput
           placeholder="Referral code (optional)"
-          className="border p-3 rounded mb-4"
+          className="border p-3 rounded mb-4 placeholder:text-gray-400"
         />
 
         <TouchableOpacity

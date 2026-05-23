@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { useCallback, useState, useEffect } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -160,7 +160,7 @@ export default function AddressSelectionScreen() {
         <View className="bg-gray-100 rounded-xl px-4 py-3 flex-row items-center">
           <Ionicons name="search" size={20} color="#9ca3af" />
           <TextInput
-            className="flex-1 ml-3 text-base"
+            className="flex-1 ml-3 text-base placeholder:text-gray-400"
             placeholder="Search for location..."
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -257,7 +257,7 @@ export default function AddressSelectionScreen() {
           <View className="items-center justify-center py-12 px-6">
             <Ionicons name="search-outline" size={48} color="#d1d5db" />
             <Text className="text-gray-500 text-center mt-4">
-              No locations found for "{searchQuery}"
+              No locations found for {searchQuery}
             </Text>
             <TouchableOpacity
               className="mt-4 bg-blue-500 px-6 py-3 rounded-full"
@@ -338,7 +338,7 @@ function ManualAddressForm({
           Street Address *
         </Text>
         <TextInput
-          className="bg-gray-100 rounded-xl px-4 py-3 text-base"
+          className="bg-gray-100 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
           placeholder="Enter street address"
           value={address.street}
           onChangeText={(text) => onChange({ ...address, street: text })}
@@ -351,7 +351,7 @@ function ManualAddressForm({
             City *
           </Text>
           <TextInput
-            className="bg-gray-100 rounded-xl px-4 py-3 text-base"
+            className="bg-gray-100 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
             placeholder="City"
             value={address.city}
             onChangeText={(text) => onChange({ ...address, city: text })}
@@ -362,7 +362,7 @@ function ManualAddressForm({
             State *
           </Text>
           <TextInput
-            className="bg-gray-100 rounded-xl px-4 py-3 text-base"
+            className="bg-gray-100 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
             placeholder="State"
             value={address.state}
             onChangeText={(text) => onChange({ ...address, state: text })}
@@ -375,7 +375,7 @@ function ManualAddressForm({
           Landmark (Optional)
         </Text>
         <TextInput
-          className="bg-gray-100 rounded-xl px-4 py-3 text-base"
+          className="bg-gray-100 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
           placeholder="Nearby landmark"
           value={address.landmark}
           onChangeText={(text) => onChange({ ...address, landmark: text })}

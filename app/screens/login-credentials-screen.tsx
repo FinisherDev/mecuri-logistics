@@ -14,11 +14,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AuthService from "../services/axiosApi";
+import FCMService from "../services/fcmService";
 import { validateEmail } from "../utils/api-error-handler";
-import { getApiUrl } from "../utils/api_url";
 import { saveAuthTokens, saveUserData, saveUserType } from "../utils/auth-storage";
 
-const API_URL = getApiUrl();
+//const API_URL = getApiUrl();
 
 export default function LoginCredentialsScreen() {
   const router = useRouter();
@@ -56,7 +56,7 @@ export default function LoginCredentialsScreen() {
 
       // Make API request with error handling
       const response = await AuthService.post(
-        `${API_URL}/api/users/login/`,
+        `/api/users/login/`,
         { email, password, role }
       );
 
@@ -79,6 +79,8 @@ export default function LoginCredentialsScreen() {
 
       // Store user type
       await saveUserType(userType);
+
+      FCMService.registerDevice();
 
       // Navigate based on user type
       if (userType === "merchant") {

@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from 'expo-location';
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Switch, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,42 +12,38 @@ import DeliveryService from '../services/deliveryService';
 import LocationService from "../services/locationService";
 import type { DeliveryOffer, OfferNotification, User } from '../services/types';
 import { adaptCallUser, adaptNewOffer, adaptUser } from "../utils/adapters";
-import { getApiUrl } from "../utils/api_url";
 import { getUserData, UserData } from "../utils/auth-storage";
 import MenuScreen from "./menu-screen";
 
 
-/*interface UserData {
-  name: string;
-  isVerified: boolean;
-}*/
 
-const API_URL = getApiUrl();
 
 export default function MerchantWelcomeScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const isNotice = params.isNotice === "true" ? true : false;
+  const bgOffer = typeof params.offer === "string" ? JSON.parse(params.offer) : null;
   const [menuVisible, setMenuVisible] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOnline, setIsOnline] = useState(true);
-  const [currentLocation, setCurrentLocation] = useState<string>('');
-  //const [wsConnected, setWsConnected] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState<{
+    coords: string;
+    speed: string;
+    accuracy: string;
+  } | null>(null);
   
   // Delivery request modal state
-  //const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [currentOffer, setCurrentOffer] = useState<DeliveryOffer | null>(null);
   const [showOfferModal, setShowOfferModal] = useState(false);
-  //const [pendingOffers, setPendingOffers] = useState<DeliveryOffer[]>([]);
+
 
   //Call Modal State
   const [caller, setCaller] = useState<User | null>(null); //Will need to create an adapter for this one
   const [callId, setCallId] = useState(0);
-  const [isConnected, setIsConnected] = useState(false);
-  const [callStatus, setCallStatus] = useState<string>('calling');
+  //const [isConnected, setIsConnected] = useState(false);
+  //const [callStatus, setCallStatus] = useState<string>('calling');
   const [showCallModal, setShowCallModal] = useState(false);
-
-
-  //const [currentDeliveryRequest, setCurrentDeliveryRequest] = useState<DeliveryRequest | null>(null);
 
   useEffect(() => {
     fetchUserData();
@@ -58,24 +54,26 @@ export default function MerchantWelcomeScreen() {
     const listenerId = 'driver_dashboard';
     DeliveryService.addListener(listenerId, handleOfferNotification);
 
-    // Load pending offers
-    //loadPendingOffers();
-
     return () => {
       DeliveryService.removeListener(listenerId);
     };
   }, []);
 
   useEffect(() => {
+    if (isNotice) {
+      const offer = adaptNewOffer(bgOffer);
+      setCurrentOffer(offer);
+      setShowOfferModal(true);
+    }
+  }, []);
+
+  useEffect(() => {
     //connectSocket();
     CallService.connectWebSocket().catch(console.error);
 
-    // Listen for new offers
-    const listenerId = 'driver_dashboard';
+    // Listen for new calls
+    const listenerId = 'driver_dashboard_call';
     CallService.addListener(listenerId, handleCallNotification);
-
-    // Load pending offers
-    //loadPendingOffers();
 
     return () => {
       CallService.removeListener(listenerId);
@@ -94,11 +92,13 @@ export default function MerchantWelcomeScreen() {
     };
   }, [isOnline]);
 
+
+
   const startSharing = async () => {
     try {
       const hasPermission = await LocationService.requestLocationpermission();
       if (!hasPermission) {
-        Alert.alert('Permission Required', 'Location Access neede to go online.');
+        Alert.alert('Permission Required', 'Location Access needed to go online.');
         setIsOnline(false);
         return;
       }
@@ -132,7 +132,7 @@ export default function MerchantWelcomeScreen() {
   const stopSharing = () => {
     LocationService.stopLocationTracking();
     LocationService.disconnectWS();
-    setCurrentLocation('Offline');
+    setCurrentLocation(null);
     setIsOnline(false);
     console.log('Driver stopped sharing location');
   }
@@ -142,12 +142,12 @@ export default function MerchantWelcomeScreen() {
   }
 
   const updateLocationDisplay = (coords: any) => {
-    setCurrentLocation(
-      `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}\n` +
-      `Speed: ${coords.speed ? (coords.speed * 3.6).toFixed(1) : '0'} km/h \n` +
-      `Accuracy: +/-${coords.accuracy?.toFixed(0) || '?'} m`
-    )
-  }
+    setCurrentLocation({
+      coords: `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`,
+      speed: `${coords.speed ? (coords.speed * 3.6).toFixed(1) : '0'} km/h`,
+      accuracy: `±${coords.accuracy?.toFixed(0) || '?'} m`,
+    });
+  };
 
   const fetchUserData = async () => {
     try {
@@ -159,7 +159,7 @@ export default function MerchantWelcomeScreen() {
         console.log("User data loaded:", storedUserData);
       } else {
         // Fallback to API if no stored data
-        const response = await AuthService.get(`${API_URL}/api/users/`);
+        const response = await AuthService.get(`/api/users/`);
         const data = await response.data;
         const userData = adaptUser(data);
         console.log("User data from API:", data);
@@ -278,6 +278,12 @@ export default function MerchantWelcomeScreen() {
   };
 
   //router.push("/screens/checklist-screen")
+  const getGreeting = (): string => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
 
   if (loading) {
     return (
@@ -292,13 +298,17 @@ export default function MerchantWelcomeScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       {/* Header with menu and notification icons */}
-      <View className="flex-row justify-between items-center px-6 py-4 bg-white">
-        <TouchableOpacity onPress={() => setMenuVisible(true)}>
+      <View className="flex-row justify-between items-center px-6 py-4 bg-white dark:bg-black">
+        <TouchableOpacity 
+          onPress={() => setMenuVisible(true)}
+          className="w-10 h-10 rounded-xl bg-white-100 dark:bg-gray-800 items-center justify-center"
+        >
           <Ionicons name="menu" size={28} color="#000" />
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => router.push("/screens/notifications-screen")}
+          className="w-10 h-10 rounded-xl bg-white-100 dark:bg-gray-800 items-center justify-center"
         >
           <Ionicons name="notifications" size={28} color="#22c55e" />
         </TouchableOpacity>
@@ -307,9 +317,14 @@ export default function MerchantWelcomeScreen() {
       {/* Main content */}
       <View className="flex-1 px-6 py-4">
         {/* Welcome Text */}
-        <Text className="text-2xl font-bold mb-8">
-          Welcome, { userData?.first_name || "User"}
-        </Text>
+        <View className="mb-5">
+          <Text className="text-sm text-gray-400 dark:text-gray-500 mb-0.5">
+            {getGreeting()}
+          </Text>
+          <Text className="text-2xl font-semibold text-gray-900 dark:text-white">
+            {userData?.first_name || "Rider"} 👋
+          </Text>
+        </View>
 
         {/* Registration Card */}
         <View className="bg-green-500 rounded-3xl p-6 relative overflow-hidden">
@@ -346,31 +361,83 @@ export default function MerchantWelcomeScreen() {
 
         {/* Additional content can go here */}
 
-        <View>
-          <View>
-            <Text>
-              {isOnline? 'Online': 'Offline'}
+        {/* Stats Grid */}
+        <View className="flex-row gap-3 mb-3">
+          {/* Online Status */}
+          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-10 border border-gray-100 dark:border-gray-800">
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                Status
+              </Text>
+              <View className={`w-2 h-2 rounded-full ${isOnline ? 'bg-green-500' : 'bg-gray-400'}`} />
+            </View>
+            <Text className="text-base font-semibold text-gray-900 dark:text-white mb-3">
+              {isOnline ? 'Online' : 'Offline'}
             </Text>
-            <Switch 
+            <Switch
               value={isOnline}
               onValueChange={setIsOnline}
-              trackColor={{ false: '#767577', true: '#4CAF50' }}
-              thumbColor={isOnline? '#fff' : '#f4f3f4'}
+              trackColor={{ false: '#d1d5db', true: '#16a34a' }}
+              thumbColor="#fff"
             />
           </View>
-          {isOnline && (
-            <Text>
-              {currentLocation}
+ 
+          {/* Speed */}
+          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800">
+            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+              Speed
             </Text>
-          )}
+            <Text className="text-2xl font-semibold text-gray-900 dark:text-white">
+              {currentLocation?.speed.split(' ')[0] ?? '0'}
+              <Text className="text-sm font-normal text-gray-400"> km/h</Text>
+            </Text>
+          </View>
         </View>
+ 
+        <View className="flex-row gap-3 mb-5">
+          {/* Accuracy */}
+          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800">
+            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+              Accuracy
+            </Text>
+            <Text className="text-base font-semibold text-gray-900 dark:text-white">
+              {currentLocation?.accuracy ?? '—'}
+            </Text>
+          </View>
+ 
+          {/* Location */}
+          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800">
+            <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
+              Location
+            </Text>
+            <Text className="text-sm font-semibold text-gray-900 dark:text-white" numberOfLines={2}>
+              {currentLocation?.coords ?? '—'}
+            </Text>
+          </View>
+        </View>
+ 
+        {/* Active Call Row */}
         <TouchableOpacity
-          onPress={() => console.log("Dey Play")}
+          onPress={() => router.push("/screens/call-screen")}
+          className="flex-row items-center justify-between bg-green-50 dark:bg-green-950 border border-green-100 dark:border-green-900 rounded-2xl px-4 py-3.5"
+          activeOpacity={0.8}
         >
-          <Text>
-            Calll
-          </Text>
+          <View className="flex-row items-center gap-3">
+            <View className="w-9 h-9 rounded-xl bg-green-700 items-center justify-center">
+              <Ionicons name="call" size={18} color="#fff" />
+            </View>
+            <View>
+              <Text className="text-sm font-semibold text-green-900 dark:text-green-100">
+                Active Call
+              </Text>
+              <Text className="text-xs text-green-700 dark:text-green-400">
+                Tap to open
+              </Text>
+            </View>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#15803d" />
         </TouchableOpacity>
+
       </View>
 
       {/* Menu Overlay - Slides in from left */}

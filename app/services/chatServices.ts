@@ -1,9 +1,8 @@
-import { getApiUrl, getWsUrl } from '../utils/api_url';
+import { getWsUrl } from '../utils/api_url';
 import { getAuthToken } from '../utils/auth-storage';
 import AuthService from './axiosApi';
 import type { ChatNotification, ChatRoom, Message, User } from './types';
 
-const API_URL = getApiUrl();
 const WS_URL = getWsUrl();
 const MAX_RETRIES = 10;
 const BASE_DELAY = 1000;
@@ -78,14 +77,14 @@ class ChatService {
   // Chat Room APIs
   async getChatRooms(): Promise<ChatRoom[]> {
     const response = await AuthService.get(
-      `${API_URL}/api/communication/chat/rooms/`
+      `/api/communication/chat/rooms/`
     );
     return await response.data;
   }
 
   async createOrGetChat(userId: string): Promise<ChatRoom> {
     const response = await AuthService.post(
-      `${API_URL}/api/communication/chat/rooms/create_or_get/`,
+      `/api/communication/chat/rooms/create_or_get/`,
       {
         user_id: userId,
       }
@@ -95,14 +94,14 @@ class ChatService {
 
   async markRoomAsRead(roomId: number): Promise<{status: string}> {
     const response = await AuthService.post(
-      `${API_URL}/api/communication/chat/rooms/${roomId}/mark_as_read/`
+      `/api/communication/chat/rooms/${roomId}/mark_as_read/`
     );
     return await response.data;
   }
 
   async toggleMute(roomId: number): Promise<{is_muted: boolean}> {
     const response = await AuthService.post(
-      `${API_URL}/api/communication/chat/rooms/${roomId}/toggle_mute/`
+      `/api/communication/chat/rooms/${roomId}/toggle_mute/`
     );
     return await response.data;
   }
@@ -110,14 +109,14 @@ class ChatService {
   // Message APIs
   async getMessages(roomId: number, page: number = 1): Promise<Message[]> {
     const response = await AuthService.get(
-      `${API_URL}/api/chat/messages/?room_id=${roomId}&page=${page}`
+      `/api/chat/messages/?room_id=${roomId}&page=${page}`
     );
     return await response.data;
   }
 
   async sendMessage(roomId: number, content: string, messageType: string = 'text'): Promise<Message> {
     const response = await AuthService.post(
-      `${API_URL}/api/communication/chat/messages/`,
+      `/api/communication/chat/messages/`,
       {
           room: roomId,
           content: content,
@@ -129,7 +128,7 @@ class ChatService {
 
   async deleteMessage(messageId: number): Promise<{status: string}> {
     const response = await AuthService.delete(
-      `${API_URL}/api/communication/chat/messages/${messageId}/soft_delete/`
+      `/api/communication/chat/messages/${messageId}/soft_delete/`
     );
     return await response.data;
   }
@@ -137,7 +136,7 @@ class ChatService {
   // User search
   async searchUsers(query: string): Promise<User[]> {
     const response = await AuthService.get(
-      `${API_URL}/api/communication/users/search/`,
+      `/api/communication/users/search/`,
       {params: {q: query},}
     );
     return await response.data;

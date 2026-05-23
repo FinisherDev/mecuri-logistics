@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
-import { useNavigation } from "@react-navigation/native";
-import { router } from "expo-router";
+import MapboxGL from '@rnmapbox/maps';
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -13,16 +12,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import MapView from "react-native-maps";
 import { useDelivery } from "../../context/delivery-context";
+import CallService from "../services/callService";
 import ChatService from "../services/chatServices";
 import DeliveryService from '../services/deliveryService';
 import { OfferAcceptance } from "../services/types";
 import { adaptOfferAcceptance } from "../utils/adapters";
-import { getWsUrl } from '../utils/api_url';
+import MenuScreen from "./menu-screen";
 
-const WS_URL = getWsUrl();
-//const API_URL = getApiUrl();
 
 // Types
 interface Courier {
@@ -36,20 +33,12 @@ interface Courier {
   dropoffAddress: string;
 }
 
-type RootDrawerParamList = {
-  "customer-home": undefined;
-  "find-merchant": undefined;
-  calling: { courier: Courier };
-  chat: { courier: Courier };
-};
-
-type NavigationProp = DrawerNavigationProp<RootDrawerParamList>;
-
 const FindMerchantScreen: React.FC = () => {
-  const navigation = useNavigation<NavigationProp>();
+  const params = useLocalSearchParams();
+  const pickupAddress = params.pickupAddress || "";
+  const dropoffAddress = params.dropoffAddress || "";
   const { currentLocation, dropOffLocation } = useDelivery();
-  const mapRef = useRef<MapView>(null);
-  const socketRef = useRef<WebSocket | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
   const [searchState, setSearchState] = useState<"searching" | "negotiating" | "found">(
     "searching"
   );
@@ -142,7 +131,7 @@ const FindMerchantScreen: React.FC = () => {
         `Call ${name}?`,
         [
           { text: 'Cancel', style: 'cancel' },
-          {/*
+          {
             text: 'Voice Call',
             onPress: async () => {
               try {
@@ -161,7 +150,7 @@ const FindMerchantScreen: React.FC = () => {
               }
 
             },
-          */},
+          },
           {
             text: 'Phone Call',
             onPress: () => {
@@ -199,7 +188,7 @@ const FindMerchantScreen: React.FC = () => {
   });
 
   const openDrawer = (): void => {
-    navigation.openDrawer();
+    setMenuVisible(true);
   };
 
   if (!currentLocation) {
@@ -214,38 +203,37 @@ const FindMerchantScreen: React.FC = () => {
     <View className="flex-1">
       <StatusBar barStyle="dark-content" />
 
-      {/* Map View 
-      <MapView
-        ref={mapRef}
-        provider={PROVIDER_GOOGLE}
-        className="flex-1"
-        initialRegion={currentLocation as Region}
-        showsUserLocation={true}
-        showsMyLocationButton={false}
-        showsCompass={false}
-      >
-        {/* Current Location Marker }
-        <Marker
-          coordinate={{
-            latitude: currentLocation.latitude,
-            longitude: currentLocation.longitude,
-          }}
-          title="Your Location"
-          pinColor="#ef4444"
-        />
-
-        {/* Drop-off Location Marker }
-        {dropOffLocation && (
-          <Marker
-            coordinate={{
-              latitude: dropOffLocation.latitude,
-              longitude: dropOffLocation.longitude,
-            }}
-            title="Drop-off Location"
-            pinColor="#22c55e"
+      {/* Map View */}
+      {currentLocation && (
+        <MapboxGL.MapView style={{ flex: 1 }}>
+          <MapboxGL.Camera
+            zoomLevel={14}
+            centerCoordinate={[
+              currentLocation.longitude,
+              currentLocation.latitude,
+            ]}
           />
-        )}
-      </MapView>*/}
+          <MapboxGL.UserLocation visible={true} />
+          
+          {/* Current Location Marker */}
+          <MapboxGL.PointAnnotation
+            id="currentLocation"
+            coordinate={[currentLocation.longitude, currentLocation.latitude]}
+          >
+            <MapboxGL.Callout title="Your Location" />
+          </MapboxGL.PointAnnotation>
+
+          {/* Drop-off Marker */}
+          {dropOffLocation && (
+            <MapboxGL.PointAnnotation
+              id="dropoff"
+              coordinate={[dropOffLocation.longitude, dropOffLocation.latitude]}
+            >
+              <MapboxGL.Callout title="Drop-off Location" />
+            </MapboxGL.PointAnnotation>
+          )}
+        </MapboxGL.MapView>
+      )}
 
       {/* Top Bar */}
       <View className="absolute top-0 left-0 right-0 pt-12 pb-4 px-4 flex-row items-center justify-between bg-transparent">
@@ -336,7 +324,7 @@ const FindMerchantScreen: React.FC = () => {
               <View className="items-center mb-6">
                 <View className="flex-row items-center mb-2">
                   <Text className="text-xl font-bold text-gray-800 mr-2">
-                    {mockCourier.name}
+                    {`${currentOffer!.rider!.first_name} ${currentOffer!.rider!.last_name}`}
                   </Text>
                   <View className="flex-row items-center">
                     <Ionicons name="star" size={16} color="#fbbf24" />
@@ -346,7 +334,7 @@ const FindMerchantScreen: React.FC = () => {
                   </View>
                 </View>
                 <Text className="text-sm text-gray-500">
-                  {mockCourier.phone}
+                  {currentOffer!.rider!.phone}
                 </Text>
               </View>
 
@@ -373,7 +361,7 @@ const FindMerchantScreen: React.FC = () => {
                   Amount:
                 </Text>
                 <Text className="text-center text-2xl font-bold text-green-600">
-                  ₦{mockCourier.amount.toLocaleString()}
+                  ₦{currentOffer!.amount.toLocaleString()}
                 </Text>
               </View>
 
@@ -384,7 +372,7 @@ const FindMerchantScreen: React.FC = () => {
                     <Ionicons name="location" size={14} color="#fff" />
                   </View>
                   <Text className="flex-1 text-sm text-gray-700">
-                    {mockCourier.pickupAddress}
+                    {pickupAddress}
                   </Text>
                 </View>
 
@@ -393,7 +381,7 @@ const FindMerchantScreen: React.FC = () => {
                     <Ionicons name="location" size={14} color="#fff" />
                   </View>
                   <Text className="flex-1 text-sm text-gray-700">
-                    {mockCourier.dropoffAddress}
+                    {dropoffAddress}
                   </Text>
                 </View>
               </View>
@@ -401,6 +389,9 @@ const FindMerchantScreen: React.FC = () => {
           </Animated.View>
         </View>
       </Modal>
+
+      {/* Menu Sidebar */}
+      <MenuScreen visible={menuVisible} onClose={() => setMenuVisible(false)} />
     </View>
   );
 };

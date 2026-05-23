@@ -1,10 +1,6 @@
 import messaging, { FirebaseMessagingTypes } from '@react-native-firebase/messaging';
-import type { NavigationContainerRef } from '@react-navigation/native';
 import { Platform } from 'react-native';
-import { getApiUrl } from '../utils/api_url';
 import AuthService from './axiosApi';
-
-const API_URL = getApiUrl();
 
 class FCMService {
   async requestPermission(): Promise<boolean> {
@@ -38,12 +34,7 @@ class FCMService {
 
   async registerDevice(): Promise<boolean> {
     try {
-      const hasPermission = await this.requestPermission();
-      
-      if (!hasPermission) {
-        console.log('FCM permission not granted');
-        return false;
-      }
+      await messaging().requestPermission();
 
       const token = await this.getToken();
       
@@ -53,7 +44,7 @@ class FCMService {
       }
 
       const response = await AuthService.post(
-        `${API_URL}/api/communication/fcm/devices/`,
+        `/api/communication/fcm/devices/`,
         {
             registration_token: token,
             device_type: Platform.OS,
@@ -67,33 +58,31 @@ class FCMService {
     }
   }
 
-  setupNotificationHandlers(navigation: NavigationContainerRef<any> | null): void {
+  setupNotificationHandlers(router: any): void {
     // Handle notifications when app is in foreground
     messaging().onMessage(async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
       console.log('Foreground notification:', remoteMessage);
-      
-      const {data, notification} = remoteMessage;
-      
-      if (data?.type === 'chat_message') {
-        // You can show an in-app notification banner here
+      const { data } = remoteMessage;
+      if (data?.type === 'new_offer') {
+        console.log('New offer received in foreground — WebSocket modal will show');
       }
     });
 
     // Handle notification when app is in background and user taps it
     messaging().onNotificationOpenedApp((remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
       console.log('Notification opened app:', remoteMessage);
-      if (navigation) {
-        this.handleNotificationNavigation(remoteMessage, navigation);
-      }
+      this.handleNotificationNavigation(remoteMessage, router);
     });
 
     // Handle notification when app is opened from quit state
     messaging()
       .getInitialNotification()
       .then((remoteMessage: FirebaseMessagingTypes.RemoteMessage | null) => {
-        if (remoteMessage && navigation) {
+        if (remoteMessage) {
           console.log('Notification opened app from quit state:', remoteMessage);
-          this.handleNotificationNavigation(remoteMessage, navigation);
+          setTimeout(() => {
+            this.handleNotificationNavigation(remoteMessage, router);
+          }, 1000);
         }
       });
 
@@ -102,7 +91,7 @@ class FCMService {
       console.log('FCM token refreshed:', token);
       
       await AuthService.post(
-        `${API_URL}/api/communication/fcm/devices/`,
+        `/api/communication/fcm/devices/`,
         {
             registration_token: token,
             device_type: Platform.OS,
@@ -113,15 +102,39 @@ class FCMService {
 
   private handleNotificationNavigation(
     remoteMessage: FirebaseMessagingTypes.RemoteMessage,
-    navigation: NavigationContainerRef<any>
+    router: any
   ): void {
     const {data} = remoteMessage;
     
-    if (data?.type === 'chat_message' && data?.room_id) {
-      navigation.navigate('ChatRoom', {
-        roomId: parseInt(data.room_id as string, 10),
-      });
-    }
+    if (!data) return;
+ 
+    switch (data.type) {
+      case 'new_order':
+        // Navigate to the merchant dashboard where the offer modal will show
+        router.push({
+          pathname: '/screens/merchant-welcome-screen',
+          params: {
+            isNotice: "true",
+            offer: data.offer
+          },
+        });
+        break;
+ 
+      case 'chat_message':
+        if (data.room_id) {
+          router.push({
+            pathname: '/screens/chat-screen',
+            params: { roomId: data.room_id },
+          });
+        }
+        break;
+ 
+      case 'incoming_call':
+        // Call screen navigation is handled by WebSocket
+        // but if app was killed we navigate to dashboard
+        router.push('/screens/merchant-welcome-screen');
+        break;
+      }
   }
 }
 

@@ -5,9 +5,9 @@ export const getApiUrl = () => {
     if (__DEV__) {
         //const api = debuggerHost?.split(':')[0];
         //return `https://pendulous-jacob-sheathlike.ngrok-free.dev`;
-        return `https://web-production-4a4ac.up.railway.app`.replace(/\/$/, '');
+        return `https://web-production-4a4ac.up.railway.app`;
     }
-    return `https://web-production-4a4ac.up.railway.app`.replace(/\/$/, '');
+    return `https://web-production-4a4ac.up.railway.app`;
 }
 
 export const getWsUrl = () => {
@@ -15,7 +15,7 @@ export const getWsUrl = () => {
 
     if (__DEV__) {
         //return `wss://pendulous-jacob-sheathlike.ngrok-free.dev`;
-        return `wss://web-production-4a4ac.up.railway.app`.replace(/\/$/, '');
+        return `wss://web-production-4a4ac.up.railway.app`;
     }
-    return `wss://web-production-4a4ac.up.railway.app`.replace(/\/$/, '');
+    return `wss://web-production-4a4ac.up.railway.app`;
 }

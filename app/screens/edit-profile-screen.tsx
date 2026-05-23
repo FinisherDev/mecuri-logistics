@@ -13,9 +13,8 @@ import {
   View,
 } from "react-native";
 import AuthService from '../services/axiosApi';
-import { getApiUrl } from '../utils/api_url';
 
-const API_URL = getApiUrl();
+//const API_URL = getApiUrl();
 
 interface UserProfile {
   name: string;
@@ -45,18 +44,18 @@ export default function EditProfileScreen() {
 
   const fetchProfile = async () => {
     try {
-      const res = await AuthService.get(`${API_URL}/api/users/`);
+      const res = await AuthService.get(`/api/users/`);
       const info = await res.data;
 
       switch (info.role) {
         case 'customer':
-          const response = await AuthService.get(`${API_URL}/api/users/customer-profile`);
+          const response = await AuthService.get(`/api/users/customer-profile`);
           const data = response.data;
           setProfile(data);
           break;
         
         case 'rider':
-          const respon = await AuthService.get(`${API_URL}/api/users/rider-profile`);
+          const respon = await AuthService.get(`/api/users/rider-profile`);
           const dat = respon.data;
           setProfile(dat);
           break;
@@ -177,7 +176,7 @@ export default function EditProfileScreen() {
           <View className="mb-4">
             <Text className="text-sm text-gray-600 mb-2">Name</Text>
             <TextInput
-              className="bg-green-50 rounded-xl px-4 py-3 text-base"
+              className="bg-green-50 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
               value={profile.name}
               onChangeText={(text) => setProfile({ ...profile, name: text })}
               placeholder="Enter your name"
@@ -187,7 +186,7 @@ export default function EditProfileScreen() {
           <View className="mb-4">
             <Text className="text-sm text-gray-600 mb-2">Email</Text>
             <TextInput
-              className="bg-green-50 rounded-xl px-4 py-3 text-base"
+              className="bg-green-50 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
               value={profile.email}
               onChangeText={(text) => setProfile({ ...profile, email: text })}
               placeholder="Enter your email"
@@ -199,7 +198,7 @@ export default function EditProfileScreen() {
           <View className="mb-4">
             <Text className="text-sm text-gray-600 mb-2">Phone Number</Text>
             <TextInput
-              className="bg-green-50 rounded-xl px-4 py-3 text-base"
+              className="bg-green-50 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
               value={profile.phone}
               onChangeText={(text) => setProfile({ ...profile, phone: text })}
               placeholder="Enter your phone number"
@@ -210,7 +209,7 @@ export default function EditProfileScreen() {
           <View className="mb-4">
             <Text className="text-sm text-gray-600 mb-2">Address</Text>
             <TextInput
-              className="bg-green-50 rounded-xl px-4 py-3 text-base"
+              className="bg-green-50 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
               value={profile.address}
               onChangeText={(text) => setProfile({ ...profile, address: text })}
               placeholder="Enter your address"
@@ -220,7 +219,7 @@ export default function EditProfileScreen() {
           <View className="mb-6">
             <Text className="text-sm text-gray-600 mb-2">City</Text>
             <TextInput
-              className="bg-green-50 rounded-xl px-4 py-3 text-base"
+              className="bg-green-50 rounded-xl px-4 py-3 text-base placeholder:text-gray-400"
               value={profile.city}
               onChangeText={(text) => setProfile({ ...profile, city: text })}
               placeholder="Enter your city"

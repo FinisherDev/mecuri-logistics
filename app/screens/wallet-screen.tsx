@@ -12,15 +12,15 @@ import {
   View,
 } from "react-native";
 import AuthService from "../services/axiosApi";
-import { getApiUrl } from "../utils/api_url";
+//import { getApiUrl } from "../utils/api_url";
 
 // Types
 interface Transaction {
-  id: string;
+  id: string | "";
   transaction_type: "credit" | "debit";
   amount: number;
-  description: string;
-  creation_date: string;
+  description: string | "";
+  creation_date: string | "";
   status: "completed" | "pending" | "failed";
 }
 
@@ -31,7 +31,7 @@ interface WalletData {
   transactions: Transaction[];
 }
 
-const API_URL = getApiUrl();
+//const API_URL = getApiUrl();
 
 export default function WalletScreen() {
   const router = useRouter();
@@ -54,11 +54,11 @@ export default function WalletScreen() {
   const fetchWalletData = async () => {
     try {
       // Replace with your actual API endpoint
-      const response = await AuthService.get(`${API_URL}/api/wallet/`);
+      const response = await AuthService.get(`/api/wallet/base/`);
       const apiData = await response.data;
       console.log("Response wallet data", apiData);
 
-      const res = await AuthService.get(`${API_URL}/api/wallet/transactions/`);
+      const res = await AuthService.get(`/api/wallet/transactions/`);
       const transactions = await res.data;
       console.log("Response wallet data", transactions);
 
@@ -88,14 +88,20 @@ export default function WalletScreen() {
       };*/
       const data = {
         balance: apiData.balance,
-        cashback: apiData.cashback,
-        rating: apiData.rating,
+        cashback: apiData.cashback ?? 0,
+        rating: apiData.rating ?? 0,
         transactions: transactions,
       };
       setWalletData(data);
     } catch (error) {
       console.error("Error fetching wallet data:", error);
-      // Show error toast/alert
+      const data = {
+        balance: 0,
+        cashback: 0,
+        rating: 0,
+        transactions: [],
+      };
+      setWalletData(data);
     } finally {
       setLoading(false);
       setRefreshing(false);

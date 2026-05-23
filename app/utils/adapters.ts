@@ -61,6 +61,7 @@ export function adaptOfferAcceptance(raw: any): OfferAcceptance{
             first_name: raw.rider.first_name,
             last_name: raw.rider.last_name,
             phone: raw.rider.phone,
-        }
+        },
+        amount: raw.amount
     };
 };

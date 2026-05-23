@@ -1,12 +1,12 @@
 // screens/MapIdleScreen.tsx
 import Slider from "@react-native-community/slider";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { StatusBar, Text, TouchableOpacity, View } from "react-native";
 import { ChevronLeftIcon } from "react-native-heroicons/outline";
 import MapView, { PROVIDER_GOOGLE } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import RequestModal from "../components/request-modal";
-import { mockIncomingJob, useDeliveryStore } from "../stores/DeliveryStore";
+import mockIncomingJob, { useDeliveryStore } from "../stores/DeliveryStore";
 
 export default function MapIdleScreen({ navigation }: any) {
   const { online, setOnline, status } = useDeliveryStore();

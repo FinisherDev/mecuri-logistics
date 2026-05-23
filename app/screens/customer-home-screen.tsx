@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import MapboxGL from "@rnmapbox/maps";
 import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +10,6 @@ import {
   Text,
   View,
 } from "react-native";
-import MapView from "react-native-maps";
 import nominatimService, {
   LocationSuggestion,
 } from "../../services/nominatimService";
@@ -35,7 +35,7 @@ interface MapMarker {
 }
 
 export default function HomeScreen() {
-  const mapRef = useRef<MapView>(null);
+  const cameraRef = useRef<MapboxGL.Camera>(null);
   const animationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -193,24 +193,24 @@ export default function HomeScreen() {
     setMapMarkers(markers);
 
     // Animate map to show both markers if both exist
-    if (markers.length === 2 && mapRef.current) {
+    if (markers.length === 2 && cameraRef.current) {
       // Clear any existing animation timeout
-      if (animationTimeoutRef.current) {
-        clearTimeout(animationTimeoutRef.current);
-      }
+      const coords = markers.map(m => [m.longitude, m.latitude]);
 
-      animationTimeoutRef.current = setTimeout(() => {
-        mapRef.current?.fitToCoordinates(
-          markers.map((m) => ({
-            latitude: m.latitude,
-            longitude: m.longitude,
-          })),
-          {
-            edgePadding: { top: 100, right: 50, bottom: 200, left: 50 },
-            animated: true,
-          }
-        );
-      }, 500);
+      const lngs = coords.map(c => c[0]);
+      const lats = coords.map(c => c[1]);
+
+      const minLng = Math.min(...lngs);
+      const maxLng = Math.max(...lngs);
+      const minLat = Math.min(...lats);
+      const maxLat = Math.max(...lats);
+
+      cameraRef.current.fitBounds(
+        [minLng, minLat],
+        [maxLng, maxLat],
+        [50, 100, 200, 50],
+        1000
+      );
     }
   }, [currentLocation, dropOffLocation]);
 
@@ -263,14 +263,9 @@ export default function HomeScreen() {
     }, 300);
 
     // Animate map to drop-off location
-    if (mapRef.current) {
-      mapRef.current.animateToRegion(
-        {
-          latitude: suggestion.latitude,
-          longitude: suggestion.longitude,
-          latitudeDelta: 0.05,
-          longitudeDelta: 0.05,
-        },
+    if (cameraRef.current) {
+      cameraRef.current.flyTo(
+        [suggestion.longitude, suggestion.latitude],
         1000
       );
     }
@@ -305,30 +300,28 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      {/* Map View *
-      <MapView
-        ref={mapRef}
-        provider={undefined}
-        style={{ flex: 1 }}
-        initialRegion={initialRegion}
-        showsUserLocation={true}
-        showsMyLocationButton={true}
-        zoomControlEnabled={true}
-      >
-        {/* Map Markers 
+      {/* Map View */}
+      <MapboxGL.MapView style={{ flex: 1 }}>
+        <MapboxGL.Camera
+          zoomLevel={14}
+          centerCoordinate={[
+            initialRegion.longitude,
+            initialRegion.latitude,
+          ]}
+        />
+        <MapboxGL.UserLocation visible={true} />
+
+        {/* Map Markers */}
         {mapMarkers.map((marker) => (
-          <Marker
+          <MapboxGL.PointAnnotation
             key={marker.id}
-            coordinate={{
-              latitude: marker.latitude,
-              longitude: marker.longitude,
-            }}
-            title={marker.title}
-            description={marker.description}
-            pinColor={marker.color}
-          />
+            id={marker.id}
+            coordinate={[marker.longitude, marker.latitude]}
+          >
+            <MapboxGL.Callout title={marker.title} />
+          </MapboxGL.PointAnnotation>
         ))}
-      </MapView>*/}
+      </MapboxGL.MapView>
 
       {/* Menu Button - Top Left */}
       <Pressable

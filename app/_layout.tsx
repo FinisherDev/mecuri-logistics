@@ -1,6 +1,9 @@
 import { RegistrationProvider } from "@/context/registration-context";
 import { registerGlobals } from "@livekit/react-native";
-import { Stack } from "expo-router";
+import { useEffect } from "react";
+import FCMService from "./services/fcmService";
+import MapboxGL from '@rnmapbox/maps';
+import { ErrorBoundary, Stack, useRouter } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { DeliveryProvider } from "@/context/delivery-context";
@@ -9,7 +12,19 @@ import "./globals.css";
 
 registerGlobals(); //livekit initialization
 
+export { ErrorBoundary };
+
+const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN!;
+MapboxGL.setAccessToken(token);
+
 export default function Layout() {
+  const router = useRouter();
+ 
+  useEffect(() => {
+    // Set up notification tap handlers
+    FCMService.setupNotificationHandlers(router);
+  }, []);
+
   return (
     <SafeAreaProvider>
       <RegistrationProvider>

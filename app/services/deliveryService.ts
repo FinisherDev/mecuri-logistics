@@ -1,10 +1,9 @@
-import { getApiUrl, getWsUrl } from '../utils/api_url';
+import { getWsUrl } from '../utils/api_url';
 import { getAuthToken } from '../utils/auth-storage';
 import AuthService from './axiosApi';
 import type { DeliveryOffer, OfferNotification } from './types';
 
 const WS_URL = getWsUrl();
-const API_URL = getApiUrl();
 
 
 type OfferListener = (data: OfferNotification) => void;
@@ -83,21 +82,21 @@ class DeliveryService {
 
   async driverAcceptOffer(offerId: string): Promise<DeliveryOffer> {
     const response = await AuthService.post(
-      `${API_URL}/api/delivery/offers/${offerId}/driver_accept/`,
+      `/api/delivery/offers/${offerId}/driver_accept/`,
     );
     return await response.data;
   }
 
   async declineOffer(offerId: string): Promise<DeliveryOffer> {
     const response = await AuthService.post(
-      `${API_URL}/api/delivery/offers/${offerId}/decline/`,
+      `/api/delivery/offers/${offerId}/decline/`,
     );
     return await response.data;
   }
 
   async counterOffer(offerId: string , counterFee: number): Promise<DeliveryOffer> {
     const response = await AuthService.post(
-      `${API_URL}/api/delivery/offers/${offerId}/counter/`,
+      `/api/delivery/offers/${offerId}/counter/`,
       {
         counter_fee: counterFee,
       }

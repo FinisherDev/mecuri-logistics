@@ -160,13 +160,13 @@ export default function BasicInfoScreen() {
             placeholder="Full Name"
             value={name}
             onChangeText={setName}
-            className="border border-gray-300 p-4 rounded-xl mb-5"
+            className="border border-gray-300 p-4 rounded-xl mb-5 placeholder:text-gray-400"
           />
           <TextInput
             placeholder="Company Name"
             value={companyName}
             onChangeText={setCompanyName}
-            className="border border-gray-300 p-4 rounded-xl mb-5"
+            className="border border-gray-300 p-4 rounded-xl mb-5 placeholder:text-gray-400"
           />
 
           {/* Date of Birth Field with Date Picker */}

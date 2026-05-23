@@ -104,7 +104,7 @@ export default function AccountDetailsScreen() {
               placeholder="Enter your first name"
               value={firstName}
               onChangeText={setFirstName}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               autoCapitalize="words"
             />
           </View>
@@ -115,7 +115,7 @@ export default function AccountDetailsScreen() {
               placeholder="Enter your middle name"
               value={middleName}
               onChangeText={setMiddleName}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               autoCapitalize="words"
             />
           </View>
@@ -126,7 +126,7 @@ export default function AccountDetailsScreen() {
               placeholder="Enter your last name"
               value={lastName}
               onChangeText={setLastName}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               autoCapitalize="words"
             />
           </View>
@@ -137,7 +137,7 @@ export default function AccountDetailsScreen() {
               placeholder="Enter your account number"
               value={accountNumber}
               onChangeText={setAccountNumber}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               keyboardType="numeric"
               maxLength={10}
             />
@@ -195,7 +195,7 @@ export default function AccountDetailsScreen() {
                         placeholder="Search for a bank"
                         value={searchQuery}
                         onChangeText={setSearchQuery}
-                        className="flex-1 p-3"
+                        className="flex-1 p-3 placeholder:text-gray-400"
                         autoFocus={true}
                       />
                       {searchQuery.length > 0 && (

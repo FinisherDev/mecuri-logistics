@@ -15,10 +15,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import AuthService from "../services/axiosApi";
 import { validateEmail, validatePassword, validatePhone } from "../utils/api-error-handler";
-import { getApiUrl } from "../utils/api_url";
 import { saveAuthTokens, saveUserData, saveUserType } from "../utils/auth-storage";
 
-const API_URL = getApiUrl();
+//const API_URL = getApiUrl();
 
 export default function MerchantSignupScreen() {
   const router = useRouter();
@@ -68,7 +67,7 @@ export default function MerchantSignupScreen() {
     try {
       // Make API request with error handling
       const response = await AuthService.post(
-        `${API_URL}/api/users/register/`,
+        `/api/users/register/`,
         {
           first_name: firstName,
           last_name: lastName,

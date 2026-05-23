@@ -93,7 +93,7 @@ export default function VehicleInfoScreen() {
               placeholder="e.g., AKD-626-DX"
               value={plateNumber}
               onChangeText={formatNigerianPlateNumber}
-              className="border border-gray-300 p-4 rounded-xl text-lg font-mono"
+              className="border border-gray-300 p-4 rounded-xl text-lg font-mono placeholder:text-gray-400"
               autoCapitalize="characters"
               maxLength={15}
             />
@@ -108,7 +108,7 @@ export default function VehicleInfoScreen() {
               placeholder="Enter vehicle brand (e.g., Toyota, Honda)"
               value={brand}
               onChangeText={setBrand}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               autoCapitalize="words"
             />
           </View>
@@ -122,7 +122,7 @@ export default function VehicleInfoScreen() {
               placeholder="Enter vehicle color"
               value={color}
               onChangeText={setColor}
-              className="border border-gray-300 p-4 rounded-xl"
+              className="border border-gray-300 p-4 rounded-xl placeholder:text-gray-400"
               autoCapitalize="words"
             />
           </View>
