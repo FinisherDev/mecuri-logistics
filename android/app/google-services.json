@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "798839737713",
+    "project_id": "mercuri-notifications",
+    "storage_bucket": "mercuri-notifications.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:798839737713:android:5e41196088d8c8279a7ad0",
+        "android_client_info": {
+          "package_name": "com.oviedev.mecurilogistics"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGOPAB4_YIRaL22YBSPTRhjmewBfn_C28"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

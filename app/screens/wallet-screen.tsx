@@ -87,7 +87,7 @@ export default function WalletScreen() {
         ],
       };*/
       const data = {
-        balance: apiData.balance,
+        balance: parseFloat(apiData.balance ?? 0),
         cashback: apiData.cashback ?? 0,
         rating: apiData.rating ?? 0,
         transactions: transactions,
@@ -283,7 +283,7 @@ export default function WalletScreen() {
               {balanceVisible ? (
                 <Text className="text-4xl font-bold text-green-500">
                   ₦
-                  {walletData?.balance.toLocaleString("en-US", {
+                  {(walletData?.balance ?? 0).toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
@@ -355,7 +355,7 @@ export default function WalletScreen() {
                       }`}
                     >
                       {transaction.transaction_type === "credit" ? "+" : "-"}₦
-                      {transaction.amount.toLocaleString()}
+                      {(transaction.amount ?? 0).toLocaleString()}
                     </Text>
                   </View>
                 ))
@@ -382,7 +382,7 @@ export default function WalletScreen() {
               Amount To Withdraw
             </Text>
             <Text className="text-xs text-gray-500 mb-2">
-              Available: ₦{walletData?.balance.toLocaleString()}
+              Available: ₦{(walletData?.balance ?? 0).toLocaleString()}
             </Text>
             <TextInput
               className="border border-gray-300 rounded-lg px-4 py-3 mb-4"

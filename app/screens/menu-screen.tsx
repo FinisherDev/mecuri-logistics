@@ -12,12 +12,13 @@ import {
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
-  View
+  useColorScheme,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
-const MENU_WIDTH = SCREEN_WIDTH * 0.85; // 85% of screen width
+const MENU_WIDTH = SCREEN_WIDTH * 0.85;
 
 interface UserProfile {
   name: string;
@@ -34,6 +35,9 @@ interface MenuScreenProps {
 
 const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
   const router = useRouter();
+  const colorScheme = useColorScheme();
+  const dark = colorScheme === "dark";
+
   const slideAnim = useRef(new Animated.Value(-MENU_WIDTH)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -54,15 +58,6 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
 
   const fetchUserProfile = async () => {
     try {
-      // Replace with your actual API endpoint
-      // const response = await fetch('YOUR_API_URL/rider/profile', {
-      //   headers: {
-      //     'Authorization': `Bearer ${yourAuthToken}`,
-      //   },
-      // });
-      // const data = await response.json();
-
-      // Mock data - replace with actual API response
       const data: UserProfile = {
         name: "RUE Logistics",
         avatar: undefined,
@@ -70,7 +65,6 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
         rating: 4.5,
         isOnline: true,
       };
-
       setProfile(data);
     } catch (error) {
       console.error("Error fetching profile:", error);
@@ -111,7 +105,6 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
 
   const handleNavigation = (screen: string) => {
     onClose();
-    // Delay to let animation finish (2 seconds)
     setTimeout(() => {
       router.push(screen as any);
     });
@@ -120,7 +113,6 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
   const handleLogout = () => {
     onClose();
     setTimeout(() => {
-      // Logout logic will be handled in settings screen
       router.push("/screens/settings-screen");
     });
   };
@@ -139,51 +131,19 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <Ionicons name={icon as any} size={24} color="#000" />
-      <Text className="text-base ml-4">{label}</Text>
+      <Ionicons
+        name={icon as any}
+        size={24}
+        color={dark ? "#ffffff" : "#000000"}
+      />
+      <Text
+        className="text-base ml-4"
+        style={{ color: dark ? "#ffffff" : "#000000" }}
+      >
+        {label}
+      </Text>
     </TouchableOpacity>
   );
-
-  const renderStars = (rating: number) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
-
-    for (let i = 1; i <= 5; i++) {
-      if (i <= fullStars) {
-        stars.push(
-          <Ionicons
-            key={i}
-            name="star"
-            size={14}
-            color="#fbbf24"
-            style={{ marginRight: 2 }}
-          />
-        );
-      } else if (i === fullStars + 1 && hasHalfStar) {
-        stars.push(
-          <Ionicons
-            key={i}
-            name="star-half"
-            size={14}
-            color="#fbbf24"
-            style={{ marginRight: 2 }}
-          />
-        );
-      } else {
-        stars.push(
-          <Ionicons
-            key={i}
-            name="star-outline"
-            size={14}
-            color="#fbbf24"
-            style={{ marginRight: 2 }}
-          />
-        );
-      }
-    }
-    return stars;
-  };
 
   const getInitials = (name: string) => {
     if (!name) return "R";
@@ -207,7 +167,7 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
         zIndex: 1000,
       }}
     >
-      {/* Backdrop/Overlay */}
+      {/* Backdrop */}
       <TouchableWithoutFeedback onPress={onClose}>
         <Animated.View
           style={{
@@ -231,13 +191,12 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
           bottom: 0,
           width: MENU_WIDTH,
           transform: [{ translateX: slideAnim }],
-          backgroundColor: "white",
+          backgroundColor: dark ? "#111827" : "#ffffff",
         }}
       >
         <SafeAreaView className="flex-1" edges={["top", "left"]}>
-          {/* Green Header Section */}
+          {/* Green Header */}
           <View className="bg-green-600 px-6 py-6">
-            {/* Notification Bell */}
             <TouchableOpacity
               onPress={() => {
                 onClose();
@@ -255,60 +214,35 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
                 <ActivityIndicator size="small" color="#fff" />
               </View>
             ) : (
-              <>
-                {/* Profile Section */}
-                <View className="flex-row items-center mb-4">
-                  {/* Avatar 
-                  {profile?.avatar ? (
-                    <Image
-                      source={{ uri: profile.avatar }}
-                      className="w-16 h-16 rounded-full"
-                    />
-                  ) : (
-                    <View className="w-16 h-16 bg-white rounded-full items-center justify-center">
-                      <Text className="text-2xl font-bold text-green-600">
-                        {profile ? getInitials(profile.name) : "R"}
-                      </Text>
-                    </View>
-                  )}*/}
-
-                  {/* User Info */}
-                  <View className="ml-4 flex-1">
-                    <Text
-                      className="text-white font-bold text-lg"
-                      numberOfLines={1}
-                    >
-                      {"Mercuri Logistics" /*profile?.name || "RUE Logistics"*/}
-                    </Text>
-                    {/*<Text className="text-white text-xs" numberOfLines={1}>
-                      {profile?.totalRides || 0} Rides
-                    </Text>*/}
-
-                    {/* Star Rating 
-                    <View className="flex-row mt-1">
-                      {profile && renderStars(profile.rating)}
-                    </View>*/}
-                  </View>
-                </View>
-
-                {/* Online Status 
-                <View className="flex-row items-center">
-                  <View
-                    className={`w-3 h-3 rounded-full mr-2 ${
-                      profile?.isOnline ? "bg-white" : "bg-gray-400"
-                    }`}
-                  />
-                  <Text className="text-white font-semibold text-sm">
-                    {profile?.isOnline ? "ONLINE!" : "OFFLINE"}
+              <View className="flex-row items-center mb-4">
+                <View className="ml-4 flex-1">
+                  <Text
+                    className="text-white font-bold text-lg"
+                    numberOfLines={1}
+                  >
+                    {"Mercuri Logistics"}
                   </Text>
-                </View>*/}
-              </>
+                </View>
+              </View>
             )}
           </View>
 
           {/* Menu Items */}
-          <View className="flex-1">
+          <View
+            className="flex-1"
+            style={{ backgroundColor: dark ? "#111827" : "#ffffff" }}
+          >
             <ScrollView className="flex-1">
+              {/* Divider */}
+              <View
+                style={{
+                  height: 1,
+                  backgroundColor: dark ? "#374151" : "#f3f4f6",
+                  marginHorizontal: 24,
+                  marginTop: 8,
+                  marginBottom: 8,
+                }}
+              />
               <MenuItem
                 icon="wallet-outline"
                 label="My Wallet"
@@ -337,7 +271,13 @@ const MenuScreen: React.FC<MenuScreenProps> = ({ visible, onClose }) => {
             </ScrollView>
 
             {/* Customer Mode Button */}
-            <View className="px-6 py-6">
+            <View
+              className="px-6 py-6"
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: dark ? "#374151" : "#f3f4f6",
+              }}
+            >
               <TouchableOpacity
                 className="bg-green-500 rounded-full py-4 items-center"
                 onPress={() =>

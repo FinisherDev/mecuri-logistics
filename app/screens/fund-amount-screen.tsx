@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -8,6 +8,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useColorScheme,
   View,
 } from "react-native";
 
@@ -15,6 +16,9 @@ export default function FundAmountScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const cardId = params.cardId as string;
+
+  const colorScheme = useColorScheme();
+  const dark = colorScheme === "dark";
 
   const [amount, setAmount] = useState("7000.00");
   const [cardNumber, setCardNumber] = useState("");
@@ -48,6 +52,14 @@ export default function FundAmountScreen() {
   const handleMonthYearChange = (text: string) => {
     const formatted = formatMonthYear(text);
     setMonthYear(formatted);
+  };
+
+  const handleAmountChange = (text: string) => {
+    // Only allow numbers and a single decimal point
+    const cleaned = text.replace(/[^0-9.]/g, "");
+    const parts = cleaned.split(".");
+    if (parts.length > 2) return; // prevent multiple dots
+    setAmount(cleaned);
   };
 
   const validateInputs = () => {
@@ -117,37 +129,97 @@ export default function FundAmountScreen() {
     router.push("/screens/wallet-screen");
   };
 
+  const inputStyle = {
+    borderColor: dark ? "#374151" : "#d1d5db",
+    backgroundColor: dark ? "#1f2937" : "#ffffff",
+    color: dark ? "#ffffff" : "#000000",
+  };
+ 
+  const labelStyle = {
+    color: dark ? "#d1d5db" : "#374151",
+  };
+
   return (
-    <View className="flex-1 bg-white">
+    <View style={{ flex: 1, backgroundColor: dark ? "#111827" : "#ffffff" }}>
       {/* Header */}
-      <View className="flex-row items-center justify-between px-6 pt-12 pb-4 bg-white border-b border-gray-100">
+      <View 
+        style={{
+            borderBottomColor: dark ? "#374151" : "#f3f4f6",
+            borderBottomWidth: 1,
+            backgroundColor: dark ? "#111827" : "#ffffff",
+          }}
+        className="flex-row items-center justify-between px-6 pt-12 pb-4"
+      >
         <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#000" />
+          <Ionicons name="arrow-back" size={24} color={dark ? "#ffffff" : "#000000"} />
         </TouchableOpacity>
-        <Text className="text-lg font-semibold">Fund with Card</Text>
+        <Text 
+          className="text-lg font-semibold" 
+          style={{ color: dark ? "#ffffff" : "#000000" }}
+        >
+          Fund with Card
+        </Text>
         <View style={{ width: 24 }} />
       </View>
 
       <View className="flex-1 px-6 py-6">
         {/* Amount Display */}
-        <View className="border-2 border-gray-300 rounded-2xl py-4 px-6 items-center mb-6">
-          <Text className="text-3xl font-bold text-green-500">
-            ₦{parseFloat(amount).toLocaleString()}
-          </Text>
-          <Text className="text-xs text-gray-500 mt-2">
+        <View
+          style={{
+            borderWidth: 2,
+            borderColor: dark ? "#374151" : "#d1d5db",
+            borderRadius: 16,
+            paddingVertical: 16,
+            paddingHorizontal: 24,
+            alignItems: "center",
+            marginBottom: 24,
+          }}
+        >
+          <View className="flex-row items-center">
+            <Text className="text-3xl font-bold text-green-500">₦</Text>
+            <TextInput
+              value={amount}
+              onChangeText={handleAmountChange}
+              keyboardType="decimal-pad"
+              style={{
+                fontSize: 30,
+                fontWeight: "bold",
+                color: "#22c55e",
+                minWidth: 80,
+                textAlign: "center",
+              }}
+              placeholderTextColor="#86efac"
+              placeholder="0.00"
+            />
+          </View>
+          <Text
+            className="text-xs mt-2"
+            style={{ color: dark ? "#9ca3af" : "#6b7280" }}
+          >
             Only Mastercard and Visa cards are allowed
           </Text>
         </View>
 
         {/* Card Number */}
         <View className="mb-4">
-          <Text className="text-sm font-medium text-gray-700 mb-2">
+          <Text className="text-sm font-medium mb-2" style={labelStyle}>
             Card Number
           </Text>
-          <View className="flex-row items-center border border-gray-300 rounded-xl px-4 py-3">
+          <View
+            style={{
+                ...inputStyle,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                flexDirection: "row",
+                alignItems: "center",
+            }}
+          >
             <TextInput
-              className="flex-1 text-base"
+              style={{ flex: 1, fontSize: 16, color: dark ? "#ffffff" : "#000000" }}
               placeholder="0000 0000 0000 0000"
+              placeholderTextColor={dark ? "#6b7280" : "#9ca3af"}
               value={cardNumber}
               onChangeText={handleCardNumberChange}
               keyboardType="number-pad"
@@ -166,12 +238,20 @@ export default function FundAmountScreen() {
 
         {/* Name on Card */}
         <View className="mb-4">
-          <Text className="text-sm font-medium text-gray-700 mb-2">
+          <Text className="text-sm font-medium text-gray-700 mb-2" style={labelStyle}>
             Name on Card
           </Text>
           <TextInput
-            className="border border-gray-300 rounded-xl px-4 py-3 text-base"
+            style={{
+              ...inputStyle,
+              borderWidth: 1,
+              borderRadius: 12,
+              paddingHorizontal: 16,
+              paddingVertical: 12,
+              fontSize: 16,
+            }}
             placeholder="ABRAHAM ABDUL OSAS"
+            placeholderTextColor={dark ? "#6b7280" : "#9ca3af"}
             value={cardHolder}
             onChangeText={setCardHolder}
             autoCapitalize="characters"
@@ -185,8 +265,16 @@ export default function FundAmountScreen() {
               Month/Year
             </Text>
             <TextInput
-              className="border border-gray-300 rounded-xl px-4 py-3 text-base"
+              style={{
+                ...inputStyle,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                fontSize: 16,
+              }}
               placeholder="01/25"
+              placeholderTextColor={dark ? "#6b7280" : "#9ca3af"}
               value={monthYear}
               onChangeText={handleMonthYearChange}
               keyboardType="number-pad"
@@ -194,10 +282,20 @@ export default function FundAmountScreen() {
             />
           </View>
           <View className="flex-1">
-            <Text className="text-sm font-medium text-gray-700 mb-2">CVV</Text>
+            <Text className="text-sm font-medium text-gray-700 mb-2" style={labelStyle}>
+              CVV
+            </Text>
             <TextInput
-              className="border border-gray-300 rounded-xl px-4 py-3 text-base"
+              style={{
+                ...inputStyle,
+                borderWidth: 1,
+                borderRadius: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                fontSize: 16,
+              }}
               placeholder="***"
+              placeholderTextColor={dark ? "#6b7280" : "#9ca3af"}
               value={cvv}
               onChangeText={setCvv}
               keyboardType="number-pad"
@@ -215,7 +313,12 @@ export default function FundAmountScreen() {
             trackColor={{ false: "#d1d5db", true: "#22c55e" }}
             thumbColor="#fff"
           />
-          <Text className="text-sm ml-2">Save Card Details</Text>
+          <Text 
+            className="text-sm ml-2"
+            style={{ color: dark ? "#d1d5db" : "#000000" }}
+          >
+            Save Card Details
+          </Text>
         </View>
 
         {/* Fund Wallet Button */}
@@ -242,12 +345,21 @@ export default function FundAmountScreen() {
         onRequestClose={handleSuccessClose}
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white rounded-2xl p-6 w-full items-center">
-            <Text className="text-lg font-bold mb-2 text-center">
+          <View 
+            className="bg-white rounded-2xl p-6 w-full items-center"
+            style={{ backgroundColor: dark ? "#1f2937" : "#ffffff" }}
+          >
+            <Text 
+              className="text-lg font-bold mb-2 text-center"
+              style={{ color: dark ? "#ffffff" : "#000000" }}
+            >
               Wallet funded successfully!
             </Text>
             {cashbackAmount > 0 && (
-              <Text className="text-sm text-gray-600 mb-6 text-center">
+              <Text 
+                className="text-sm text-gray-600 mb-6 text-center"
+                style={{ color: dark ? "#9ca3af" : "#4b5563" }}
+              >
                 You have received ₦{cashbackAmount.toFixed(2)} cashback for
                 funding your wallet
               </Text>

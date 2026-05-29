@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -8,6 +8,7 @@ import {
   ScrollView,
   Text,
   TouchableOpacity,
+  useColorScheme,
   View,
 } from "react-native";
 
@@ -22,6 +23,8 @@ interface SavedCard {
 
 export default function SavedCardScreen() {
   const router = useRouter();
+  const colorScheme = useColorScheme();
+  const dark = colorScheme === "dark";
   const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -70,6 +73,13 @@ export default function SavedCardScreen() {
     });
   };
 
+  const handleFundWallet = () => {
+    // Navigate to amount selection screen with card ID
+    router.push({
+      pathname: "/screens/fund-amount-screen"
+    });
+  };
+
   const handleDeletePress = (cardId: string) => {
     setSelectedCardId(cardId);
     setShowDeleteModal(true);
@@ -79,30 +89,30 @@ export default function SavedCardScreen() {
     if (!selectedCardId) return;
 
     setDeleting(true);
-    try {
-      // Replace with your actual API endpoint
-      // await fetch(`YOUR_API_URL/payment/cards/${selectedCardId}`, {
-      //   method: 'DELETE',
-      //   headers: {
-      //     'Authorization': `Bearer ${yourAuthToken}`,
-      //   },
-      // });
+      try {
+        // Replace with your actual API endpoint
+        // await fetch(`YOUR_API_URL/payment/cards/${selectedCardId}`, {
+        //   method: 'DELETE',
+        //   headers: {
+        //     'Authorization': `Bearer ${yourAuthToken}`,
+        //   },
+        // });
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+        // Simulate API call
+        await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      // Remove card from state
-      setSavedCards(savedCards.filter((card) => card.id !== selectedCardId));
-      setShowDeleteModal(false);
-      setSelectedCardId(null);
+        // Remove card from state
+        setSavedCards(savedCards.filter((card) => card.id !== selectedCardId));
+        setShowDeleteModal(false);
+        setSelectedCardId(null);
 
-      Alert.alert("Success", "Card deleted successfully");
-    } catch (error) {
-      console.error("Delete card error:", error);
-      Alert.alert("Error", "Failed to delete card. Please try again.");
-    } finally {
-      setDeleting(false);
-    }
+        Alert.alert("Success", "Card deleted successfully");
+      } catch (error) {
+        console.error("Delete card error:", error);
+        Alert.alert("Error", "Failed to delete card. Please try again.");
+      } finally {
+        setDeleting(false);
+      }
   };
 
   const handleCancelDelete = () => {
@@ -112,20 +122,35 @@ export default function SavedCardScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 bg-white items-center justify-center">
+      <View 
+        style={{ flex: 1, backgroundColor: dark ? "#111827" : "#ffffff" }}
+        className="items-center justify-center"
+      >
         <ActivityIndicator size="large" color="#22c55e" />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={{ flex: 1, backgroundColor: dark ? "#111827" : "#ffffff" }}>
       {/* Header */}
-      <View className="flex-row items-center justify-between px-6 pt-12 pb-4 bg-white border-b border-gray-100">
+      <View 
+        style={{
+          borderBottomColor: dark ? "#374151" : "#f3f4f6",
+          borderBottomWidth: 1,
+          backgroundColor: dark ? "#111827" : "#ffffff",
+        }}
+        className="flex-row items-center justify-between px-6 pt-12 pb-4"
+      >
         <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#000" />
+          <Ionicons name="arrow-back" size={24} color={dark ? "#ffffff" : "#000000"} />
         </TouchableOpacity>
-        <Text className="text-lg font-semibold">Saved Card</Text>
+        <Text 
+          className="text-lg font-semibold"
+          style={{ color: dark ? "#ffffff" : "#000000" }}
+        >
+          Saved Card
+        </Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -164,7 +189,15 @@ export default function SavedCardScreen() {
         ) : (
           <View className="items-center py-12">
             <Ionicons name="card-outline" size={64} color="#d1d5db" />
-            <Text className="text-gray-400 text-lg mt-4">No saved cards</Text>
+            <Text className="text-gray-400 text-lg mt-4">
+              No saved cards
+            </Text>
+            <TouchableOpacity
+              className="bg-green-500 rounded-full py-4 items-center mt-10"
+              onPress={() => handleFundWallet()}
+            >
+              <Text className="text-white font-semibold text-base">Move To Fund Wallet</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -197,8 +230,14 @@ export default function SavedCardScreen() {
         onRequestClose={handleCancelDelete}
       >
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white rounded-2xl p-6 w-full">
-            <Text className="text-base text-center mb-6">
+          <View 
+            style={{ backgroundColor: dark ? "#1f2937" : "#ffffff" }}
+            className="rounded-2xl p-6 w-full"
+          >
+            <Text 
+              className="text-base text-center mb-6"
+              style={{ color: dark ? "#ffffff" : "#000000" }}
+            >
               Are you sure you want to delete this card?
             </Text>
             <View className="flex-row justify-center space-x-3">

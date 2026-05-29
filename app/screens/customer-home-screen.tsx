@@ -334,13 +334,13 @@ export default function HomeScreen() {
       {/* Search Button - Bottom Left */}
       <Pressable
         onPress={() => setSearchModalVisible(true)}
-        className="absolute bottom-8 left-4 bg-white rounded-lg p-4 shadow-lg active:opacity-80"
+        className="absolute bottom-8 left-4 bg-white rounded-lg p-4 mb-6 shadow-lg active:opacity-80"
       >
         <Ionicons name="search" size={24} color="#10b981" />
       </Pressable>
 
       {/* Drop-off Location Info Card - Bottom Right */}
-      <View className="absolute bottom-8 right-4 bg-white rounded-lg p-4 shadow-lg max-w-xs">
+      <View className="absolute bottom-8 right-4 bg-white rounded-lg p-4 mb-6 shadow-lg max-w-xs">
         <View className="flex-row items-center gap-2 mb-2">
           <Ionicons name="location" size={16} color="#ef4444" />
           <Text className="text-xs font-semibold text-gray-600 uppercase">

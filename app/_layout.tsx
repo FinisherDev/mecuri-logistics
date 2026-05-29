@@ -10,12 +10,12 @@ import { DeliveryProvider } from "@/context/delivery-context";
 import LocationProvider from "./context/LocationContext";
 import "./globals.css";
 
+const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN!;
+MapboxGL.setAccessToken(token);
+
 registerGlobals(); //livekit initialization
 
 export { ErrorBoundary };
-
-const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN!;
-MapboxGL.setAccessToken(token);
 
 export default function Layout() {
   const router = useRouter();

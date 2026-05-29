@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from 'expo-location';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Switch, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Switch, Text, TouchableOpacity, useColorScheme, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DriverOfferModal from "../components/DeliveryAcceptanceModal";
 import IncomingCallModal from "../components/IncomingCallModal";
@@ -23,6 +23,7 @@ export default function MerchantWelcomeScreen() {
   const params = useLocalSearchParams();
   const isNotice = params.isNotice === "true" ? true : false;
   const bgOffer = typeof params.offer === "string" ? JSON.parse(params.offer) : null;
+  const colorScheme = useColorScheme();
   const [menuVisible, setMenuVisible] = useState(false);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -296,14 +297,19 @@ export default function MerchantWelcomeScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView 
+      style={{ flex: 1,backgroundColor: colorScheme === "dark" ? "#111827" : "#ffffff" }}
+    >
       {/* Header with menu and notification icons */}
-      <View className="flex-row justify-between items-center px-6 py-4 bg-white dark:bg-black">
+      <View 
+        style={{ backgroundColor: colorScheme === "dark" ? "#111827" : "#ffffff" }}
+        className="flex-row justify-between items-center px-6 py-4"
+      >
         <TouchableOpacity 
           onPress={() => setMenuVisible(true)}
           className="w-10 h-10 rounded-xl bg-white-100 dark:bg-gray-800 items-center justify-center"
         >
-          <Ionicons name="menu" size={28} color="#000" />
+          <Ionicons name="menu" size={28} color={colorScheme === 'dark' ? '#fff' : '#000'} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -362,9 +368,9 @@ export default function MerchantWelcomeScreen() {
         {/* Additional content can go here */}
 
         {/* Stats Grid */}
-        <View className="flex-row gap-3 mb-3">
+        <View className="flex-row gap-3 mb-3 mt-4">
           {/* Online Status */}
-          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-10 border border-gray-100 dark:border-gray-800">
+          <View className="flex-1 bg-gray-50 dark:bg-gray-900 rounded-2xl p-4 border border-gray-100 dark:border-gray-800">
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">
                 Status

@@ -141,7 +141,7 @@ export const PackageDetailsModal: React.FC<PackageDetailsModalProps> = ({
       transparent={true}
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-gray-900/50">
+      <SafeAreaView className="flex-1 bg-gray-900/50 mb-7">
         <View className="flex-1 justify-end">
           {/* Modal Content */}
           <View className="bg-white rounded-t-3xl max-h-5/6">
