@@ -296,96 +296,103 @@ const FindMerchantScreen: React.FC = () => {
             style={{ transform: [{ scale: scaleAnim }] }}
             className="bg-white rounded-3xl w-full overflow-hidden"
           >
-            {/* Close Button */}
-            <TouchableOpacity
-              onPress={() => setShowMerchantModal(false)}
-              className="absolute top-4 right-4 w-8 h-8 bg-gray-100 rounded-full items-center justify-center z-10"
-            >
-              <Ionicons name="close" size={20} color="#000" />
-            </TouchableOpacity>
+            {currentOffer && currentOffer.rider ? (
+              <>
+                {/* Close Button */}
+                <TouchableOpacity
+                  onPress={() => setShowMerchantModal(false)}
+                  className="absolute top-4 right-4 w-8 h-8 bg-gray-100 rounded-full items-center justify-center z-10"
+                >
+                  <Ionicons name="close" size={20} color="#000" />
+                </TouchableOpacity>
 
-            {/* Success Header */}
-            <View className="bg-green-50 px-6 pt-8 pb-4">
-              <View className="items-center">
-                <View className="w-24 h-24 bg-orange-300 rounded-full items-center justify-center mb-4">
-                  <Text className="text-white text-3xl">👤</Text>
-                </View>
-                <Text className="text-2xl font-bold text-gray-800 mb-1">
-                  MERCHANT FOUND!
-                </Text>
-                <Text className="text-sm text-green-600 font-medium">
-                  Interstate Delivery
-                </Text>
-              </View>
-            </View>
-
-            {/* Courier Info */}
-            <View className="px-6 py-6">
-              <View className="items-center mb-6">
-                <View className="flex-row items-center mb-2">
-                  <Text className="text-xl font-bold text-gray-800 mr-2">
-                    {`${currentOffer!.rider!.first_name} ${currentOffer!.rider!.last_name}`}
-                  </Text>
-                  <View className="flex-row items-center">
-                    <Ionicons name="star" size={16} color="#fbbf24" />
-                    <Text className="text-sm text-gray-600 ml-1">
-                      {mockCourier.rating.toFixed(1)}
+                {/* Success Header */}
+                <View className="bg-green-50 px-6 pt-8 pb-4">
+                  <View className="items-center">
+                    <View className="w-24 h-24 bg-orange-300 rounded-full items-center justify-center mb-4">
+                      <Text className="text-white text-3xl">👤</Text>
+                    </View>
+                    <Text className="text-2xl font-bold text-gray-800 mb-1">
+                      MERCHANT FOUND!
+                    </Text>
+                    <Text className="text-sm text-green-600 font-medium">
+                      Interstate Delivery
                     </Text>
                   </View>
                 </View>
-                <Text className="text-sm text-gray-500">
-                  {currentOffer!.rider!.phone}
-                </Text>
-              </View>
 
-              {/* Action Buttons */}
-              <View className="flex-row items-center justify-center mb-6 space-x-4">
-                <TouchableOpacity
-                  onPress={handleCall}
-                  className="w-16 h-16 bg-green-500 rounded-full items-center justify-center"
-                >
-                  <Ionicons name="call" size={28} color="#fff" />
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleMessage}
-                  className="w-16 h-16 bg-green-500 rounded-full items-center justify-center"
-                >
-                  <Ionicons name="chatbubble" size={28} color="#fff" />
-                </TouchableOpacity>
-              </View>
-
-             { /*Amount*/ }
-              <View className="bg-gray-50 rounded-xl p-4 mb-4">
-                <Text className="text-center text-sm text-gray-600 mb-1">
-                  Amount:
-                </Text>
-                <Text className="text-center text-2xl font-bold text-green-600">
-                  ₦{currentOffer!.amount.toLocaleString()}
-                </Text>
-              </View>
-
-               {/* Addresses*/ }
-              <View className="space-y-3">
-                <View className="flex-row items-start">
-                  <View className="w-6 h-6 bg-green-500 rounded-full items-center justify-center mr-3 mt-1">
-                    <Ionicons name="location" size={14} color="#fff" />
+                {/* Courier Info */}
+                <View className="px-6 py-6">
+                  <View className="items-center mb-6">
+                    <View className="flex-row items-center mb-2">
+                      <Text className="text-xl font-bold text-gray-800 mr-2">
+                        {`${currentOffer.rider.first_name} ${currentOffer.rider.last_name}`}
+                      </Text>
+                      <View className="flex-row items-center">
+                        <Ionicons name="star" size={16} color="#fbbf24" />
+                        <Text className="text-sm text-gray-600 ml-1">
+                          {mockCourier.rating.toFixed(1)}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text className="text-sm text-gray-500">
+                      {currentOffer.rider.phone}
+                    </Text>
                   </View>
-                  <Text className="flex-1 text-sm text-gray-700">
-                    {pickupAddress}
-                  </Text>
-                </View>
 
-                <View className="flex-row items-start">
-                  <View className="w-6 h-6 bg-red-500 rounded-full items-center justify-center mr-3 mt-1">
-                    <Ionicons name="location" size={14} color="#fff" />
+                  {/* Action Buttons */}
+                  <View className="flex-row items-center justify-center mb-6 space-x-4">
+                    <TouchableOpacity
+                      onPress={handleCall}
+                      className="w-16 h-16 bg-green-500 rounded-full items-center justify-center"
+                    >
+                      <Ionicons name="call" size={28} color="#fff" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={handleMessage}
+                      className="w-16 h-16 bg-green-500 rounded-full items-center justify-center"
+                    >
+                      <Ionicons name="chatbubble" size={28} color="#fff" />
+                    </TouchableOpacity>
                   </View>
-                  <Text className="flex-1 text-sm text-gray-700">
-                    {dropoffAddress}
-                  </Text>
+
+                  {/* Amount */}
+                  <View className="bg-gray-50 rounded-xl p-4 mb-4">
+                    <Text className="text-center text-sm text-gray-600 mb-1">
+                      Amount:
+                    </Text>
+                    <Text className="text-center text-2xl font-bold text-green-600">
+                      ₦{currentOffer.amount.toLocaleString()}
+                    </Text>
+                  </View>
+
+                  {/* Addresses */}
+                  <View className="space-y-3">
+                    <View className="flex-row items-start">
+                      <View className="w-6 h-6 bg-green-500 rounded-full items-center justify-center mr-3 mt-1">
+                        <Ionicons name="location" size={14} color="#fff" />
+                      </View>
+                      <Text className="flex-1 text-sm text-gray-700">
+                        {pickupAddress}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-start">
+                      <View className="w-6 h-6 bg-red-500 rounded-full items-center justify-center mr-3 mt-1">
+                        <Ionicons name="location" size={14} color="#fff" />
+                      </View>
+                      <Text className="flex-1 text-sm text-gray-700">
+                        {dropoffAddress}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
+              </>
+            ) : (
+              // Safety fallback while data loads
+              <View className="p-8 items-center">
+                <Text className="text-gray-500">Loading merchant details...</Text>
               </View>
-            </View>
+            )}
           </Animated.View>
         </View>
       </Modal>
