@@ -88,9 +88,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace 'com.oviedev.mecurilogistics'
+    namespace 'com.cypherwave.mecurilogistics'
     defaultConfig {
-        applicationId 'com.oviedev.mecurilogistics'
+        applicationId 'com.cypherwave.mecurilogistics'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

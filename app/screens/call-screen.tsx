@@ -4,7 +4,7 @@ import {
   useRoomContext,
   useTracks,
 } from '@livekit/react-native';
-import { useLocalSearchParams, useNavigation } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { Track } from 'livekit-client';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -91,12 +91,14 @@ const CallControls: React.FC<{
   );
 };
 
+interface AudioCallScreenProps {
+  callId: number;
+  callData: any;
+  isIncoming: boolean;
+}
+
 // ─── Main screen ────────────────────────────────────────────────────────────
-const AudioCallScreen: React.FC = () => {
-  const params = useLocalSearchParams();
-  const callId = typeof params.callId === "string" ? parseInt(params.callId) : 0;
-  const callData = typeof params.callData === "string" ? JSON.parse(params.callData) : null;
-  const isIncoming = params.isIncoming === "false" ? false : true;
+const AudioCallScreen: React.FC<AudioCallScreenProps> = ({ callId, callData, isIncoming }) => {
   const navigation = useNavigation();
 
   const [tokenData, setTokenData] = useState<LiveKitTokenData | null>(null);
@@ -396,4 +398,32 @@ const styles = StyleSheet.create({
   },
 });
 
-export default AudioCallScreen;
+export default function CallRoute() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ callId?: string; callData?: string; isIncoming?: string }>();
+
+  let callData: any = null;
+  try {
+    callData = params.callData ? JSON.parse(params.callData) : null;
+  } catch {}
+  const callId = Number(params.callId);
+
+  if (!callData || !callId) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#1a1a1a', justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: '#fff', marginBottom: 16 }}>No active call</Text>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={{ color: '#4CAF50' }}>Go back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return (
+    <AudioCallScreen
+      callId={callId}
+      callData={callData}
+      isIncoming={params.isIncoming !== 'false'}
+    />
+  );
+};

@@ -14,16 +14,13 @@ type CallNotificationCallback = (data: any) => void;
 class CallService {
   private ws: WebSocket | null = null;
   private listeners: Map<string, CallNotificationCallback> = new Map();
+  private shouldReconnect = true;
 
   async connectWebSocket(): Promise<void> {
     const token = await getAuthToken();
-    
-    if (retries >= MAX_RETRIES){
-      console.warn("Websocket disabled as retry limit has been exceeded.");
-      return;
-    }
-    
-    const delay = BASE_DELAY * Math.pow(2, retries);
+
+    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+    this.shouldReconnect = true;
 
     return new Promise((resolve, reject) => {
       this.ws = new WebSocket(`${WS_URL}/ws/calls/?token=${token}`);
@@ -46,8 +43,13 @@ class CallService {
 
       this.ws.onclose = () => {
         console.log('WebSocket disconnected');
-        retries++;
-        setTimeout(() => this.connectWebSocket(), delay);
+        this.ws = null;
+        if (!this.shouldReconnect || retries >= MAX_RETRIES){
+          console.warn("Websocket disabled as retry limit has been exceeded.");
+          return;
+        }
+        const delay = BASE_DELAY * 2 ** retries++;
+        setTimeout(() => this.connectWebSocket().catch(() => {}), delay);
       };
     });
   }
@@ -121,7 +123,8 @@ class CallService {
 
   disconnect(): void {
     if (this.ws) {
-      this.ws.close();
+      this.shouldReconnect = false;
+      this.ws?.close();
       this.ws = null;
     }
   }
