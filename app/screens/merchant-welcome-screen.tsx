@@ -40,7 +40,8 @@ export default function MerchantWelcomeScreen() {
 
 
   //Call Modal State
-  const [caller, setCaller] = useState<User | null>(null); //Will need to create an adapter for this one
+  const RING_TIMEOUT_MS = 40_000;
+  const [caller, setCaller] = useState<User | null>(null); 
   const [callId, setCallId] = useState(0);
   //const [isConnected, setIsConnected] = useState(false);
   //const [callStatus, setCallStatus] = useState<string>('calling');
@@ -80,6 +81,13 @@ export default function MerchantWelcomeScreen() {
       CallService.removeListener(listenerId);
     };
   }, []);    
+
+  // auto-dismiss the modal
+  useEffect(() => {
+    if (!showCallModal) return;
+    const t = setTimeout(() => setShowCallModal(false), RING_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [showCallModal, callId]);
 
   useEffect(() => {
     if (isOnline) {
@@ -228,7 +236,13 @@ export default function MerchantWelcomeScreen() {
         setCallId(data.call_id);
         setShowCallModal(true);
         break;
-     }
+
+      // in handleCallNotification's switch:
+      case 'call_ended':
+      case 'call_missed':
+        if (Number(data.call_id) === callId) setShowCallModal(false);
+        break;
+    }
   }; 
 
   /*const loadPendingOffers = async () => {

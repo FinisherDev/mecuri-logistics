@@ -1,229 +1,257 @@
-import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-  Modal,
-} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import * as Crypto from "expo-crypto";
+import * as Linking from "expo-linking";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Switch,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  useColorScheme,
+  View,
+} from "react-native";
+import AuthService from "../services/axiosApi";
 
-interface SavedCard {
-  id: string;
-  last4: string;
-  brand: string;
-  expiryMonth: string;
-  expiryYear: string;
+const MIN_NAIRA = 500; // UX hint only: the server enforces the real limits
+const QUICK_AMOUNTS = [1000, 2000, 5000, 10000];
+const POLL_EVERY_MS = 3000;
+const POLL_TRIES = 10;
+
+type Outcome = { status: "success" | "pending" | "failed"; cashback?: number };
+
+// "7000.5" -> 700050 kobo, with no floating-point maths
+function toKobo(text: string): number | null {
+  const m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(text.trim());
+  if (!m) return null;
+  return parseInt(m[1], 10) * 100 + parseInt((m[2] ?? "").padEnd(2, "0"), 10);
 }
 
-export default function PaymentMethodScreen() {
+function errorMessage(e: any): string {
+  return (
+    e?.response?.data?.detail ??
+    "Something went wrong. Please check your connection and try again."
+  );
+}
+
+export default function FundAmountScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const amount = params.amount ? parseFloat(params.amount as string) : 0;
+  const cardId = Array.isArray(params.cardId) ? params.cardId[0] : params.cardId;
+  const dark = useColorScheme() === "dark";
 
-  const [savedCards, setSavedCards] = useState<SavedCard[]>([]);
-  const [selectedCard, setSelectedCard] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [processing, setProcessing] = useState(false);
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [saveCard, setSaveCard] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
-  useEffect(() => {
-    fetchSavedCards();
-  }, []);
+  // one key per funding attempt; reused on retry so we never double-charge
+  const attemptKey = useRef<string | null>(null);
 
-  const fetchSavedCards = async () => {
+  const handleAmountChange = (text: string) => {
+    const cleaned = text.replace(/[^0-9.]/g, "");
+    if (cleaned.split(".").length > 2) return;
+    setAmount(cleaned);
+    setError(null);
+  };
+
+  const waitForOutcome = async (reference: string): Promise<Outcome> => {
+    for (let i = 0; i < POLL_TRIES; i++) {
+      const { data } = await AuthService.get("/api/wallet/fund/status/", {
+        params: { reference },
+      });
+      if (data.status === "success" || data.status === "failed") return data;
+      await new Promise((r) => setTimeout(r, POLL_EVERY_MS));
+    }
+    return { status: "pending" };
+  };
+
+  const handleFundWallet = async () => {
+    const kobo = toKobo(amount);
+    if (kobo === null || kobo < MIN_NAIRA * 100) {
+      setError(`Enter at least ₦${MIN_NAIRA.toLocaleString()}`);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
     try {
-      // Replace with your actual API endpoint
-      // const response = await fetch('YOUR_API_URL/payment/cards', {
-      //   headers: {
-      //     'Authorization': `Bearer ${yourAuthToken}`,
-      //   },
-      // });
-      // const data = await response.json();
+      attemptKey.current ??= Crypto.randomUUID();
+      const { data } = await AuthService.post("/api/wallet/fund/", {
+        amount_kobo: kobo,
+        client_key: attemptKey.current,
+        ...(cardId ? { card_id: cardId } : { save_card: saveCard }),
+      });
 
-      // Mock data
-      const data: SavedCard[] = [
-        {
-          id: "card_1",
-          last4: "4242",
-          brand: "Mastercard",
-          expiryMonth: "12",
-          expiryYear: "25",
-        },
-      ];
-
-      setSavedCards(data);
-      if (data.length > 0) {
-        setSelectedCard(data[0].id);
+      // New card: the server returns Paystack's hosted page. Saved card: it charges directly.
+      if (data.authorization_url) {
+        await WebBrowser.openAuthSessionAsync(
+          data.authorization_url,
+          Linking.createURL("wallet-funded")
+        );
       }
-    } catch (error) {
-      console.error("Error fetching cards:", error);
+
+      // Never trust the browser result: ask the server, which checks with Paystack.
+      const result = await waitForOutcome(data.reference);
+      if (result.status !== "pending") attemptKey.current = null;
+
+      if (result.status === "failed") {
+        setError("The payment didn't go through. You haven't been charged.");
+      } else {
+        setOutcome(result);
+      }
+    } catch (e) {
+      setError(errorMessage(e));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddNewCard = () => {
-    router.push({
-      pathname: "/screens/add-card-screen",
-      params: { amount, returnTo: "payment-method" },
-    });
+  const handleClose = () => {
+    setOutcome(null);
+    router.replace("/screens/wallet-screen");
   };
 
-  const handleProceed = async () => {
-    if (!selectedCard) {
-      Alert.alert("Error", "Please select a payment method");
-      return;
-    }
-
-    setProcessing(true);
-    try {
-      // Replace with your actual payment API
-      // const response = await fetch('YOUR_API_URL/payment/process', {
-      //   method: 'POST',
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //     'Authorization': `Bearer ${yourAuthToken}`,
-      //   },
-      //   body: JSON.stringify({
-      //     cardId: selectedCard,
-      //     amount: amount,
-      //   }),
-      // });
-
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-
-      setShowSuccessModal(true);
-    } catch (error) {
-      console.error("Payment error:", error);
-      Alert.alert("Error", "Payment failed. Please try again.");
-    } finally {
-      setProcessing(false);
-    }
-  };
-
-  const handleSuccessClose = () => {
-    setShowSuccessModal(false);
-    // Navigate back to wallet with refresh
-    router.push("/screens/wallet-screen");
-  };
-
-  if (loading) {
-    return (
-      <View className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#22c55e" />
-      </View>
-    );
-  }
+  const text = dark ? "#ffffff" : "#000000";
+  const muted = dark ? "#9ca3af" : "#6b7280";
 
   return (
-    <View className="flex-1 bg-white">
-      {/* Header */}
-      <View className="flex-row items-center justify-between px-6 pt-12 pb-4 bg-white border-b border-gray-100">
+    <View style={{ flex: 1, backgroundColor: dark ? "#111827" : "#ffffff" }}>
+      <View
+        style={{
+          borderBottomColor: dark ? "#374151" : "#f3f4f6",
+          borderBottomWidth: 1,
+        }}
+        className="flex-row items-center justify-between px-6 pt-12 pb-4"
+      >
         <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#000" />
+          <Ionicons name="arrow-back" size={24} color={text} />
         </TouchableOpacity>
-        <Text className="text-lg font-semibold">Fund wallet</Text>
+        <Text className="text-lg font-semibold" style={{ color: text }}>
+          Fund wallet
+        </Text>
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView className="flex-1 px-6 py-6">
-        <Text className="text-base font-semibold mb-4">Payment method</Text>
-
-        {/* Saved Cards */}
-        {savedCards.map((card) => (
-          <TouchableOpacity
-            key={card.id}
-            onPress={() => setSelectedCard(card.id)}
-            className={`flex-row items-center justify-between p-4 mb-3 rounded-xl border-2 ${
-              selectedCard === card.id
-                ? "border-green-500 bg-green-50"
-                : "border-gray-200 bg-white"
-            }`}
-          >
-            <View className="flex-row items-center flex-1">
-              <View
-                className={`w-6 h-6 rounded-full border-2 items-center justify-center mr-3 ${
-                  selectedCard === card.id
-                    ? "border-green-500 bg-green-500"
-                    : "border-gray-300"
-                }`}
-              >
-                {selectedCard === card.id && (
-                  <Ionicons name="checkmark" size={16} color="#fff" />
-                )}
-              </View>
-              <View>
-                <Text className="text-base font-medium">{card.brand}</Text>
-                <Text className="text-sm text-gray-500">•••• {card.last4}</Text>
-              </View>
-            </View>
-            <Ionicons name="card-outline" size={24} color="#22c55e" />
-          </TouchableOpacity>
-        ))}
-
-        {/* Add New Card Button */}
-        <TouchableOpacity
-          onPress={handleAddNewCard}
-          className="flex-row items-center p-4 mb-3 rounded-xl border-2 border-dashed border-gray-300"
+      <View className="flex-1 px-6 py-6">
+        <View
+          style={{
+            borderWidth: 2,
+            borderColor: error ? "#ef4444" : dark ? "#374151" : "#d1d5db",
+            borderRadius: 16,
+            paddingVertical: 16,
+            paddingHorizontal: 24,
+            alignItems: "center",
+            marginBottom: 12,
+          }}
         >
-          <Ionicons name="add-circle-outline" size={24} color="#22c55e" />
-          <Text className="text-base font-medium ml-3 text-green-600">
-            Add new card
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
+          <View className="flex-row items-center">
+            <Text className="text-3xl font-bold text-green-500">₦</Text>
+            <TextInput
+              value={amount}
+              onChangeText={handleAmountChange}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor="#86efac"
+              style={{
+                fontSize: 30,
+                fontWeight: "bold",
+                color: "#22c55e",
+                minWidth: 80,
+                textAlign: "center",
+              }}
+            />
+          </View>
+        </View>
 
-      {/* Bottom Section */}
-      <View className="px-6 pb-8 pt-4 border-t border-gray-100">
-        <View className="flex-row justify-between items-center mb-4">
-          <Text className="text-gray-600">Amount to add</Text>
-          <Text className="text-2xl font-bold text-green-600">
-            ₦{amount.toLocaleString()}
+        {error && (
+          <Text className="text-sm mb-3 text-center" style={{ color: "#ef4444" }}>
+            {error}
+          </Text>
+        )}
+
+        <View className="flex-row justify-between mb-6">
+          {QUICK_AMOUNTS.map((n) => (
+            <TouchableOpacity
+              key={n}
+              onPress={() => handleAmountChange(String(n))}
+              style={{
+                borderWidth: 1,
+                borderColor: dark ? "#374151" : "#d1d5db",
+                borderRadius: 999,
+                paddingVertical: 8,
+                paddingHorizontal: 12,
+              }}
+            >
+              <Text style={{ color: text }}>₦{n.toLocaleString()}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View className="flex-row items-center mb-6">
+          <Ionicons name="lock-closed" size={16} color={muted} />
+          <Text className="text-xs ml-2 flex-1" style={{ color: muted }}>
+            {cardId
+              ? "You'll pay with your saved card."
+              : "You'll enter your card details on Paystack's secure page. We never see or store them."}
           </Text>
         </View>
+
+        {!cardId && (
+          <View className="flex-row items-center mb-6">
+            <Switch
+              value={saveCard}
+              onValueChange={setSaveCard}
+              trackColor={{ false: "#d1d5db", true: "#22c55e" }}
+              thumbColor="#fff"
+            />
+            <Text className="text-sm ml-2" style={{ color: text }}>
+              Save this card for next time
+            </Text>
+          </View>
+        )}
+
         <TouchableOpacity
           className="bg-green-500 rounded-full py-4 items-center"
-          onPress={handleProceed}
-          disabled={processing || !selectedCard}
+          onPress={handleFundWallet}
+          disabled={loading}
         >
-          {processing ? (
+          {loading ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <Text className="text-white font-semibold text-base">
-              Proceed to payment
-            </Text>
+            <Text className="text-white font-semibold text-base">Continue</Text>
           )}
         </TouchableOpacity>
       </View>
 
-      {/* Success Modal */}
-      <Modal
-        visible={showSuccessModal}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={handleSuccessClose}
-      >
+      <Modal visible={!!outcome} transparent animationType="fade" onRequestClose={handleClose}>
         <View className="flex-1 bg-black/50 items-center justify-center px-6">
-          <View className="bg-white rounded-2xl p-6 w-full items-center">
-            <View className="w-20 h-20 bg-green-100 rounded-full items-center justify-center mb-4">
-              <Ionicons name="checkmark" size={48} color="#22c55e" />
-            </View>
-            <Text className="text-lg font-bold mb-2">
-              Wallet funded successfully
+          <View
+            className="rounded-2xl p-6 w-full items-center"
+            style={{ backgroundColor: dark ? "#1f2937" : "#ffffff" }}
+          >
+            <Text className="text-lg font-bold mb-2 text-center" style={{ color: text }}>
+              {outcome?.status === "success"
+                ? "Wallet funded successfully!"
+                : "We're confirming your payment"}
             </Text>
-            <Text className="text-sm text-gray-600 text-center mb-6">
-              ₦{amount.toLocaleString()} has been added to your wallet
+            <Text className="text-sm mb-6 text-center" style={{ color: muted }}>
+              {outcome?.status === "success"
+                ? outcome.cashback
+                  ? `You received ₦${outcome.cashback.toLocaleString()} cashback.`
+                  : ""
+                : "Your balance will update shortly. You don't need to pay again."}
             </Text>
             <TouchableOpacity
-              className="bg-green-500 rounded-full py-3 px-12"
-              onPress={handleSuccessClose}
+              className="bg-green-500 rounded-full py-3 px-6 flex-row items-center"
+              onPress={handleClose}
             >
-              <Text className="text-white font-semibold">Continue</Text>
+              <Text className="text-white font-semibold mr-2">Check balance</Text>
+              <Ionicons name="arrow-forward" size={16} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>

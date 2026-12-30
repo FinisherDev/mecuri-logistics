@@ -109,6 +109,7 @@ const AudioCallScreen: React.FC<AudioCallScreenProps> = ({ callId, callData, isI
 
   const callTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialToneRef = useRef<Sound | null>(null);
+  const RING_TIMEOUT_MS = 40_000;
 
   useEffect(() => {
     requestPermissions();
@@ -141,6 +142,19 @@ const AudioCallScreen: React.FC<AudioCallScreenProps> = ({ callId, callData, isI
       if (callTimerRef.current) clearInterval(callTimerRef.current);
     };
   }, [isConnected, callStatus]);
+
+  useEffect(() => {
+    if (isIncoming || callStatus !== 'calling') return;
+
+    const t = setTimeout(async () => {
+      stopDialTone();
+      try { await CallService.endCall(callId); } catch {}
+      Alert.alert('No answer', 'They did not pick up.');
+      navigation.goBack();
+    }, RING_TIMEOUT_MS);
+
+    return () => clearTimeout(t);
+  }, [isIncoming, callStatus]);
 
   const handleCallNotification = (data: any): void => {
     switch (data.action) {
